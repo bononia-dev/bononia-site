@@ -1,3 +1,10 @@
+---
+import '../styles/landing.css'
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, '')
+const docs = `${base}/docs`
+---
+
 <!doctype html>
 <html lang="en">
 <head>
@@ -9,9 +16,8 @@
 <meta property="og:title" content="mycelium – scoped SSH access for pentest labs">
 <meta property="og:description" content="Short-lived SSH certificates, egress scope and an execute allowlist for testers and their AI harnesses. Removed when the project ends.">
 <meta property="og:type" content="website">
-<link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css">
-<script>document.documentElement.classList.add('js')</script>
+<link rel="icon" href={`${base}/favicon.svg`} type="image/svg+xml">
+<script is:inline>document.documentElement.classList.add('js')</script>
 </head>
 <body>
 
@@ -30,6 +36,7 @@
     <a href="#features">Features</a>
     <a href="#try">Try it</a>
     <a href="#limits">Limits</a>
+    <a href={`${docs}/`}>Docs</a>
     <a class="nav-gh" href="https://github.com/mycelium-rs/mycelium">GitHub</a>
   </nav>
 </header>
@@ -43,7 +50,7 @@
     <h1>Scoped SSH for pentest labs.<br><em>Gone when the project ends.</em></h1>
     <p class="lede">mycelium gives testers and their AI harnesses SSH access to pentest machines – VMs, hosts, Pis with USB gear – per project. When the project is archived, it removes everything it added.</p>
     <div class="cta">
-      <a class="btn primary" href="#try">Try it locally</a>
+      <a class="btn primary" href={`${docs}/quick-start/`}>Get started</a>
       <a class="btn" href="https://github.com/mycelium-rs/mycelium">View on GitHub</a>
     </div>
     <div class="oneliner">
@@ -183,7 +190,7 @@
   <div class="wrap">
     <p class="kicker">Try it</p>
     <h2>From project to shell in four steps.</h2>
-    <p class="sub">These are the commands for a project called <code>acme-q4</code>. The <a href="https://github.com/mycelium-rs/mycelium#quick-start">quick start</a> runs the same flow on one laptop and a Kali VM.</p>
+    <p class="sub">These are the commands for a project called <code>acme-q4</code>. The <a href={`${docs}/quick-start/`}>quick start</a> runs the same flow on one laptop and a Kali VM.</p>
 
     <div class="term reveal" id="term">
       <div class="term-bar">
@@ -222,7 +229,7 @@ $ ssh acme-q4-kali-1</noscript></pre>
       <li class="reveal"><b>No argument control.</b> The allowlist decides which binaries run, not how they are called.</li>
       <li class="reveal"><b>No credentials for external services.</b> Web services on hosts without an agent are documented for the harness, not brokered or audited.</li>
       <li class="reveal"><b>No macOS or Windows client yet.</b> The client runs on Linux; a Windows client is on the roadmap.</li>
-      <li class="reveal"><b>Early software.</b> The current release is 0.1.0. Read <a href="https://github.com/mycelium-rs/mycelium/blob/main/SECURITY.md">SECURITY.md</a> before you rely on it.</li>
+      <li class="reveal"><b>Early software.</b> The current release is 0.1.0. Read the <a href={`${docs}/security/`}>security policy</a> before you rely on it.</li>
     </ul>
   </div>
 </section>
@@ -231,7 +238,7 @@ $ ssh acme-q4-kali-1</noscript></pre>
   <div class="wrap">
     <h2>Set up the lab. Run the project. Leave nothing behind.</h2>
     <div class="cta">
-      <a class="btn primary" href="https://github.com/mycelium-rs/mycelium#quick-start">Read the quick start</a>
+      <a class="btn primary" href={`${docs}/quick-start/`}>Read the quick start</a>
       <a class="btn" href="https://github.com/mycelium-rs/templates">Browse templates</a>
     </div>
   </div>
@@ -244,13 +251,15 @@ $ ssh acme-q4-kali-1</noscript></pre>
     <span>mycelium · Apache-2.0</span>
     <nav aria-label="Footer">
       <a href="https://github.com/mycelium-rs/mycelium">Source</a>
-      <a href="https://github.com/mycelium-rs/mycelium/blob/main/CHANGELOG.md">Changelog</a>
-      <a href="https://github.com/mycelium-rs/mycelium/blob/main/ROADMAP.md">Roadmap</a>
-      <a href="https://github.com/mycelium-rs/mycelium/blob/main/Architecture.md">Architecture</a>
+      <a href={`${docs}/changelog/`}>Changelog</a>
+      <a href={`${docs}/roadmap/`}>Roadmap</a>
+      <a href={`${docs}/architecture/`}>Architecture</a>
     </nav>
   </div>
 </footer>
 
-<script src="main.js" defer></script>
+<script>
+  import '../scripts/landing.js'
+</script>
 </body>
 </html>
