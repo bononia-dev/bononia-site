@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mycelium – scoped SSH access for pentest labs</title>
+<meta name="description" content="mycelium gives testers and their AI harnesses scoped SSH access to pentest machines, per project, and removes everything again when the project ends.">
+<meta name="theme-color" content="#0b0e0d">
+<meta property="og:title" content="mycelium – scoped SSH access for pentest labs">
+<meta property="og:description" content="Short-lived SSH certificates, egress scope and an execute allowlist for testers and their AI harnesses. Removed when the project ends.">
+<meta property="og:type" content="website">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<script>document.documentElement.classList.add('js')</script>
+</head>
+<body>
+
+<header class="nav">
+  <a class="brand" href="#top" aria-label="mycelium">
+    <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true">
+      <path d="M16 29V17M16 17L8 10M16 17l8-6M8 10L4 4M8 10l-5 3M24 11l4-7M24 11l5 4M16 17l-1-9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+      <circle cx="16" cy="17" r="2.6" fill="currentColor"/>
+      <circle cx="8" cy="10" r="1.8" fill="currentColor"/>
+      <circle cx="24" cy="11" r="1.8" fill="currentColor"/>
+    </svg>
+    <span>mycelium</span>
+  </a>
+  <nav aria-label="Main">
+    <a href="#how">How it works</a>
+    <a href="#features">Features</a>
+    <a href="#try">Try it</a>
+    <a href="#limits">Limits</a>
+    <a class="nav-gh" href="https://github.com/mycelium-rs/mycelium">GitHub</a>
+  </nav>
+</header>
+
+<main id="top">
+
+<section class="hero">
+  <canvas id="hyphae" aria-hidden="true"></canvas>
+  <div class="hero-inner">
+    <p class="eyebrow"><span class="dot"></span>v0.1.0 · Rust · Apache-2.0</p>
+    <h1>Scoped SSH for pentest labs.<br><em>Gone when the project ends.</em></h1>
+    <p class="lede">mycelium gives testers and their AI harnesses SSH access to pentest machines – VMs, hosts, Pis with USB gear – per project. When the project is archived, it removes everything it added.</p>
+    <div class="cta">
+      <a class="btn primary" href="#try">Try it locally</a>
+      <a class="btn" href="https://github.com/mycelium-rs/mycelium">View on GitHub</a>
+    </div>
+    <div class="oneliner">
+      <span class="prompt">#</span>
+      <code id="install-cmd">curl -fsSL https://&lt;server&gt;/install.sh | sh -s -- --url https://&lt;server&gt; --token mycj_...</code>
+      <button class="copy" type="button" data-copy="install-cmd">copy</button>
+    </div>
+    <p class="hint">One line joins a machine. Your own server serves the installer and the binaries.</p>
+  </div>
+</section>
+
+<section id="how" class="section">
+  <div class="wrap">
+    <p class="kicker">How it works</p>
+    <h2>One binary, three roles.</h2>
+    <p class="sub">The server hands out certificates and desired state. It stores metadata only and is never in the SSH data path: clients connect to the machines directly, and machines need no inbound connection from the server.</p>
+
+    <div class="diagram reveal">
+      <svg viewBox="0 0 760 300" role="img" aria-label="Client and agent talk to the server over HTTPS. The client connects to the machine directly over SSH.">
+        <defs>
+          <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M0 0L10 5L0 10z" fill="context-stroke"/>
+          </marker>
+        </defs>
+        <path class="wire https" d="M150 96 C 230 50, 250 56, 276 62" marker-end="url(#arr)"/>
+        <path class="wire https" d="M610 96 C 530 50, 510 56, 484 62" marker-end="url(#arr)"/>
+        <path class="wire ssh" d="M150 214 C 300 262, 460 262, 606 214" marker-end="url(#arr)"/>
+        <text class="wl" x="266" y="40" text-anchor="end">HTTPS · login, certificates</text>
+        <text class="wl" x="494" y="40" text-anchor="start">HTTPS · poll desired state</text>
+        <text class="wl ssh" x="380" y="278" text-anchor="middle">SSH, direct · certificate auth · port 2222</text>
+
+        <g class="node">
+          <rect x="20" y="96" width="200" height="118" rx="10"/>
+          <text class="nt" x="40" y="126">Client</text>
+          <text class="nc" x="40" y="148">mycelium connect | exec</text>
+          <text class="nd" x="40" y="174">tester's laptop, no root</text>
+          <text class="nd" x="40" y="192">built-in ssh-agent</text>
+        </g>
+        <g class="node server">
+          <rect x="280" y="20" width="200" height="118" rx="10"/>
+          <text class="nt" x="300" y="50">Server</text>
+          <text class="nc" x="300" y="72">mycelium server</text>
+          <text class="nd" x="300" y="98">accounts, projects, SSH CA</text>
+          <text class="nd" x="300" y="116">metadata only</text>
+        </g>
+        <g class="node">
+          <rect x="540" y="96" width="200" height="118" rx="10"/>
+          <text class="nt" x="560" y="126">Machine</text>
+          <text class="nc" x="560" y="148">mycelium agent run</text>
+          <text class="nd" x="560" y="174">sshd, users, sudo,</text>
+          <text class="nd" x="560" y="192">nftables, AppArmor</text>
+        </g>
+      </svg>
+    </div>
+
+    <div class="roles">
+      <article class="reveal">
+        <h3>Server</h3>
+        <p>Accounts and roles (admin, tester, viewer), projects with a time window and policy, an SSH certificate authority, the template catalog, a REST API and a web panel.</p>
+      </article>
+      <article class="reveal">
+        <h3>Machine</h3>
+        <p>The agent polls the server over HTTPS and applies the desired state: a separate certificate-only sshd, one unix user per tester, sudo allowlists, an nftables scope and an AppArmor session profile.</p>
+      </article>
+      <article class="reveal">
+        <h3>Client</h3>
+        <p>Gets short-lived certificates, serves them from a built-in ssh-agent and writes <code>~/.ssh/mycelium/config</code>, so <code>ssh</code>, <code>scp</code> and harnesses just work.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section id="features" class="section alt">
+  <div class="wrap">
+    <p class="kicker">Features</p>
+    <h2>Access that is scoped, timed and removable.</h2>
+
+    <div class="grid">
+      <article class="card wide reveal">
+        <h3>Certificates that end with the project</h3>
+        <p>Certificates last 8 hours and never extend past the project end. <code>mycelium connect</code> renews them while it runs. Drag the slider to see what a tester gets.</p>
+        <div class="certdemo">
+          <label for="remain">Project ends in <output id="remain-out">30 h</output></label>
+          <input id="remain" type="range" min="0" max="48" value="30" step="1">
+          <div class="bar" aria-hidden="true"><span id="cert-bar"></span></div>
+          <div class="scale" aria-hidden="true"><span>issued</span><span>2 h</span><span>4 h</span><span>6 h</span><span>8 h</span></div>
+          <p id="cert-text" class="certtext" aria-live="polite"></p>
+        </div>
+      </article>
+
+      <article class="card reveal">
+        <h3>Egress scope</h3>
+        <p>Each project has a network scope such as <code>10.10.0.0/24</code>. The agent enforces it for testers with the nftables table <code>inet mycelium</code>.</p>
+      </article>
+
+      <article class="card reveal">
+        <h3>Execute allowlist</h3>
+        <p>An AppArmor session profile limits testers to the binaries in the machine's capability registry. Restriction is per binary, not per argument.</p>
+      </article>
+
+      <article class="card reveal">
+        <h3>Capabilities that learn</h3>
+        <p>In AppArmor complain mode, denied executions show up as suggestions. An admin approves or ignores them.</p>
+        <pre><code>mycelium caps suggestions kali-1 \
+  --approve /usr/bin/nmap --ignore /usr/bin/gdb</code></pre>
+      </article>
+
+      <article class="card reveal">
+        <h3>Built for AI harnesses</h3>
+        <p><code>mycelium init</code> writes an <code>AGENTS.md</code> section, <code>mycelium skill install</code> adds a skill, and <code>mycelium caps --json</code> tells the harness what it may run. The harness never handles key material.</p>
+      </article>
+
+      <article class="card reveal">
+        <h3>A local audit log</h3>
+        <p><code>mycelium exec</code> logs every command to <code>.mycelium/audit.jsonl</code> in the tester's workspace. The server logs logins, issued certificates and admin actions.</p>
+      </article>
+
+      <article class="card reveal">
+        <h3>Removal that undoes exactly what was done</h3>
+        <p>The agent records every change in <code>state.json</code>. Archiving a project deletes users, sudoers, sshd, nftables rules, the profile and the agent itself.</p>
+      </article>
+
+      <article class="card reveal">
+        <h3>Honest enforcement status</h3>
+        <p>A machine shows <code>limited</code> when AppArmor is inactive or when sudo entries or raw-network abilities let testers bypass the scope, with the reasons listed.</p>
+      </article>
+
+      <article class="card reveal">
+        <h3>Static binaries, hardened server</h3>
+        <p>Static musl builds for linux amd64 and arm64. The server image is distroless, runs read-only without capabilities and keeps its state in SQLite.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section id="try" class="section">
+  <div class="wrap">
+    <p class="kicker">Try it</p>
+    <h2>From project to shell in four steps.</h2>
+    <p class="sub">These are the commands for a project called <code>acme-q4</code>. The <a href="https://github.com/mycelium-rs/mycelium#quick-start">quick start</a> runs the same flow on one laptop and a Kali VM.</p>
+
+    <div class="term reveal" id="term">
+      <div class="term-bar">
+        <span class="lights" aria-hidden="true"><i></i><i></i><i></i></span>
+        <div class="tabs" role="tablist" aria-label="Steps">
+          <button role="tab" aria-selected="true" data-tab="admin">1 · admin</button>
+          <button role="tab" aria-selected="false" data-tab="machine">2 · machine</button>
+          <button role="tab" aria-selected="false" data-tab="tester">3 · tester</button>
+          <button role="tab" aria-selected="false" data-tab="harness">4 · harness</button>
+          <button role="tab" aria-selected="false" data-tab="archive">end · archive</button>
+        </div>
+      </div>
+      <pre class="term-body" id="term-body" role="tabpanel" tabindex="0"><noscript>$ mycelium project create acme-q4 --ends 2026-12-01 --scope 10.10.0.0/24
+$ mycelium join-token -p acme-q4
+# curl -fsSL https://&lt;server&gt;/install.sh | sh -s -- --url https://&lt;server&gt; --token mycj_...
+$ mycelium connect acme-q4
+$ ssh acme-q4-kali-1</noscript></pre>
+    </div>
+
+    <div class="steps">
+      <div class="reveal"><b>Server</b><span>Run the container image or the systemd unit behind TLS. A self-signed certificate works: agents and clients pin its fingerprint.</span></div>
+      <div class="reveal"><b>Machines</b><span>Kali on amd64 or arm64. The installer checks the binary against <code>SHA256SUMS</code> before it joins.</span></div>
+      <div class="reveal"><b>Clients</b><span>Linux laptops and CI runners. The client installs without root, users or services.</span></div>
+    </div>
+  </div>
+</section>
+
+<section id="limits" class="section alt">
+  <div class="wrap">
+    <p class="kicker">Limits</p>
+    <h2>What mycelium does not do.</h2>
+    <p class="sub">A security tool should say where it stops.</p>
+    <ul class="limits">
+      <li class="reveal"><b>No relay.</b> Machines must be reachable from the tester's laptop: same network, a port-forward or the tester's own VPN.</li>
+      <li class="reveal"><b>No session recording.</b> Plain <code>ssh</code> sessions are not logged. Only <code>mycelium exec</code> and <code>run</code> write to the local audit log.</li>
+      <li class="reveal"><b>No argument control.</b> The allowlist decides which binaries run, not how they are called.</li>
+      <li class="reveal"><b>No credentials for external services.</b> Web services on hosts without an agent are documented for the harness, not brokered or audited.</li>
+      <li class="reveal"><b>No macOS or Windows client yet.</b> The client runs on Linux; a Windows client is on the roadmap.</li>
+      <li class="reveal"><b>Early software.</b> The current release is 0.1.0. Read <a href="https://github.com/mycelium-rs/mycelium/blob/main/SECURITY.md">SECURITY.md</a> before you rely on it.</li>
+    </ul>
+  </div>
+</section>
+
+<section class="section closing">
+  <div class="wrap">
+    <h2>Set up the lab. Run the project. Leave nothing behind.</h2>
+    <div class="cta">
+      <a class="btn primary" href="https://github.com/mycelium-rs/mycelium#quick-start">Read the quick start</a>
+      <a class="btn" href="https://github.com/mycelium-rs/templates">Browse templates</a>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="footer">
+  <div class="wrap">
+    <span>mycelium · Apache-2.0</span>
+    <nav aria-label="Footer">
+      <a href="https://github.com/mycelium-rs/mycelium">Source</a>
+      <a href="https://github.com/mycelium-rs/mycelium/blob/main/CHANGELOG.md">Changelog</a>
+      <a href="https://github.com/mycelium-rs/mycelium/blob/main/ROADMAP.md">Roadmap</a>
+      <a href="https://github.com/mycelium-rs/mycelium/blob/main/Architecture.md">Architecture</a>
+    </nav>
+  </div>
+</footer>
+
+<script src="main.js" defer></script>
+</body>
+</html>

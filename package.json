@@ -1,0 +1,11 @@
+{
+  "name": "mycelium-site",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "sync-docs": "node scripts/sync-docs.mjs"
+  }
+}
