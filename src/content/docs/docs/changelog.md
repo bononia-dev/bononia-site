@@ -16,6 +16,16 @@ mycelium 2: scoped SSH access per project instead of tunneled jobs. Not wire-com
 
 ### Added
 
+- Apps can clean up after themselves: the agent runs `uninstall.sh` in the app directory
+  (`MYCELIUM_APP_DIR`, written by the template's install script) as root before it purges the
+  app's packages, on uninstall and on machine removal. A hook that is not a regular file owned
+  by the agent's user, or that others can write, is not run and reported as an apply error.
+- `mycelium server --allow-local-repos` (`MYCELIUM_ALLOW_LOCAL_REPOS`): template repos at
+  local paths and `file://` URLs on the server host, for developing templates.
+- Template `community/mitmrouter` 1.1.0: installs mitmproxy, hostapd and dnsmasq and the
+  `mitmrouter up|down|status` command (WiFi access point and/or wired port on the bridge
+  `mitm0`, NAT, redirect to mitmproxy in transparent mode, flows and DNS log as outputs);
+  testers run it through a sudo entry.
 - SSH certificate authority on the server (host, admin, tester keys in `<data-dir>/ca`,
   optionally encrypted with `MYCELIUM_CA_PASSPHRASE`; `mycelium server ca show|rotate|retire`).
   `POST /certs` issues tester certificates (principal `myc-<username>`, 8 h, capped at the
@@ -133,6 +143,31 @@ mycelium 2: scoped SSH access per project instead of tunneled jobs. Not wire-com
   `--insecure-dev`, an unencrypted CA and a placeholder `--public-url` (`example.org`).
 - The generated first admin password is also written to `<data-dir>/initial-admin-password`
   (0600); the server removes the file when that password is changed.
+- Generated passwords (first admin, `mycelium server reset-admin` without a password) must be
+  changed at the first login: until then the server refuses every request except reading the
+  own account, the password change and login/logout with 403 `password_change_required`
+  (`User.mustChangePassword`, migration `0009`). The panel shows a "Choose your password"
+  page, `mycelium login` asks for a new password on a terminal.
+- Pairing: `POST /pairing-tokens` and `mycelium server pair [<user>]` (offline, on the server
+  host) create a one-time token (`mycp_...`, valid for an hour) and the command that installs
+  the client and logs it in with it; `POST /auth/pair` exchanges the token for an API token
+  (rate-limited per IP, audit actions `user.pairing_token`, `user.pair`). `mycelium login
+  --pair <token>` and `install-client.sh --pair <token>`.
+- `deploy/install-server.sh`: installs and starts the server with one command
+  (`curl -fsSL .../releases/latest/download/install-server.sh | sudo sh`) on a systemd host:
+  verified release binaries, download dir, unit, `server init` with the detected address and
+  a self-signed certificate; it ends with the pairing command for the admin's workstation.
+  Releases also attach `install-server.sh` and `mycelium-server.service`.
+- `GET /client-setup` and the panel page "Install client": the client install and login
+  commands with the server's address (the public URL, or the one the request came in on) and
+  certificate fingerprint filled in, so nothing has to be edited after copying; it also
+  creates the one-time pairing command. The README quick start detects the host address
+  instead of using a placeholder IP.
+- Web panel redesign: sidebar navigation with breadcrumbs, an overview page (counts, what
+  needs attention, getting-started steps), tabs on project and machine pages, dialogs for
+  creating and editing instead of inline forms and browser prompts, confirmation dialogs for
+  destructive actions, table filters, resource meters, a light/dark theme switch, a
+  navigation drawer on small screens, and API tokens on their own page.
 - `mycelium passwd` (your own password), `mycelium user set-password <user>` and
   `mycelium server reset-admin [<user>]` (offline, in the database; for a lost admin password).
 - `mycelium login` checks the server before asking for credentials and explains failures

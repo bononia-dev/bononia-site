@@ -35,6 +35,7 @@ sudo install -m 0644 deploy/mycelium-server.service /etc/systemd/system/
 sudo mycelium server init            # asks for the public URL and the TLS mode, writes /etc/mycelium/server.env
 sudo systemctl daemon-reload && sudo systemctl enable --now mycelium-server
 sudo journalctl -u mycelium-server -n 20     # the login command and the admin password
+sudo mycelium server pair                    # a one-time command that sets up your workstation
 ```
 
 `server init` offers four TLS modes: `proxy` (a reverse proxy terminates TLS and forwards to
@@ -47,8 +48,22 @@ in `/var/lib/mycelium-server`, and strict sandboxing. It reads extra server flag
 
 On first start the server creates the first admin and prints the generated password, which
 also stays in `<data-dir>/initial-admin-password` (systemd:
-`/var/lib/private/mycelium-server/`) until it is changed (`mycelium passwd` or the panel). A
-lost admin password is reset on the server host, with the server stopped:
+`/var/lib/private/mycelium-server/`) until it is changed. A generated password works for one
+thing only: choosing a new one. The panel asks for it right after the login, `mycelium login`
+asks on a terminal, and every other request is refused with 403 `password_change_required`
+until then (`mycelium passwd`). `--admin-password` (`MYCELIUM_ADMIN_PASSWORD`, with
+`--admin-user`) sets the first admin's password for unattended installs; it need not be
+changed.
+
+Pairing: `POST /api/v1/pairing-tokens` (the panel's "Install client" page) or
+`sudo mycelium server pair [<user>]` on the server host creates a one-time token (`mycp_...`,
+valid for an hour) and the command that installs the client and logs it in with it
+(`mycelium login <url> --pair <token>`, `POST /api/v1/auth/pair`). The command carries the
+server's address and certificate fingerprint; anyone who has it can act as the user until it is
+used or expires.
+
+A lost admin password is reset on the server host, with the server stopped (a generated
+password must be changed at the next login):
 
 ```sh
 sudo systemctl stop mycelium-server

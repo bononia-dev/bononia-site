@@ -19,7 +19,7 @@ export default defineConfig({
       sidebar: [
         {
           label: 'Start here',
-          items: ['docs', 'docs/quick-start'],
+          items: ['docs', 'docs/install', 'docs/quick-start'],
         },
         {
           label: 'Guides',

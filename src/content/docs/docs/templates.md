@@ -16,3 +16,46 @@ description: WiFi tools
 packages: [aircrack-ng, iw]      # every discovered binary of these packages
 paths: [/usr/sbin/iw]            # absolute paths, always added
 ```
+
+### Install scripts
+
+`install.native.script` names a script in the template directory. The agent runs it as root
+after the apt packages, with `MYCELIUM_APP_DIR` set to the app's directory
+(`/var/lib/mycelium/apps/<repo>_<template>`), on the first install and on every version
+change, so it must be idempotent. Apps are installed with the prompt defaults; a script gets
+no answers.
+
+A script that leaves more than packages behind (systemd units, users, files) writes
+`$MYCELIUM_APP_DIR/uninstall.sh`. The agent runs that hook as root before it purges the
+packages, when the app is uninstalled or the machine is removed (not with `--keep-apps`). The
+hook must be a regular file owned by root that nobody else can write; otherwise it is not run,
+the app stays installed and the machine reports the error.
+
+### Template repo on the server host (development)
+
+`mycelium server --allow-local-repos` (`MYCELIUM_ALLOW_LOCAL_REPOS`) accepts local paths and
+`file://` URLs as template repos, read with the `git` program. With
+`--default-repo-url file:///path/to/templates` the builtin `community` repo is a checkout on
+the server host: commit there and sync the repo to try a template before it is published.
+Leave it off in production: an admin could otherwise read any git repository on the host.
+
+### MITM router for a device under test
+
+`community/mitmrouter` puts a device behind a machine: a WPA2 access point (`--wifi`, a WiFi
+interface with AP mode) and/or a wired port (`--lan`), DHCP and DNS on the bridge `mitm0`
+(`10.99.0.1/24`), NAT to the machine's uplink, and TCP 80/443 (`--ports`) redirected to
+mitmproxy in transparent mode. mitmproxy runs as its own system user, so the project scope of
+the testers does not apply to the device's traffic.
+
+```sh
+mycelium machine install kali-1 community/mitmrouter       # admin; the agent installs it
+ssh demo-kali-1 sudo mitmrouter up --wifi wlan1 --ssid lab-iot --psk 'change-me-123'
+ssh demo-kali-1 sudo mitmrouter up --lan eth1               # or: a wired device
+ssh demo-kali-1 mitmrouter status                           # clients, mitmweb password, CA
+mycelium forward kali-1 web                                 # mitmweb in the local browser
+mycelium sync kali-1 --follow                               # flows.mitm, dns.log, CA certificate
+ssh demo-kali-1 sudo mitmrouter down
+```
+
+The sudo entry makes the machine report `ENFORCEMENT limited`. Uninstalling the app deletes
+`/var/lib/mitmrouter` (flows and the mitmproxy CA key): sync first.

@@ -50,15 +50,16 @@ const docs = `${base}/docs`
     <h1>Scoped SSH for pentest labs.<br><em>Gone when the project ends.</em></h1>
     <p class="lede">mycelium gives testers and their AI harnesses SSH access to pentest machines – VMs, hosts, Pis with USB gear – per project. When the project is archived, it removes everything it added.</p>
     <div class="cta">
-      <a class="btn primary" href={`${docs}/quick-start/`}>Get started</a>
+      <a class="btn primary" href={`${docs}/install/`}>Install a server</a>
+      <a class="btn" href={`${docs}/quick-start/`}>Quick start</a>
       <a class="btn" href="https://github.com/mycelium-rs/mycelium">View on GitHub</a>
     </div>
     <div class="oneliner">
-      <span class="prompt">#</span>
-      <code id="install-cmd">curl -fsSL https://&lt;server&gt;/install.sh | sh -s -- --url https://&lt;server&gt; --token mycj_...</code>
+      <span class="prompt">$</span>
+      <code id="install-cmd">curl -fsSL https://github.com/mycelium-rs/mycelium/releases/latest/download/install-server.sh | sudo sh</code>
       <button class="copy" type="button" data-copy="install-cmd">copy</button>
     </div>
-    <p class="hint">One line joins a machine. Your own server serves the installer and the binaries.</p>
+    <p class="hint">One command installs the server on a Linux host with systemd. It detects the address, creates a pinned certificate and prints a one-time command for your laptop: nothing to edit after copying.</p>
   </div>
 </section>
 
@@ -189,21 +190,24 @@ const docs = `${base}/docs`
 <section id="try" class="section">
   <div class="wrap">
     <p class="kicker">Try it</p>
-    <h2>From project to shell in four steps.</h2>
+    <h2>From install to shell in five steps.</h2>
     <p class="sub">These are the commands for a project called <code>acme-q4</code>. The <a href={`${docs}/quick-start/`}>quick start</a> runs the same flow on one laptop and a Kali VM.</p>
 
     <div class="term reveal" id="term">
       <div class="term-bar">
         <span class="lights" aria-hidden="true"><i></i><i></i><i></i></span>
         <div class="tabs" role="tablist" aria-label="Steps">
-          <button role="tab" aria-selected="true" data-tab="admin">1 · admin</button>
+          <button role="tab" aria-selected="true" data-tab="server">0 · server</button>
+          <button role="tab" aria-selected="false" data-tab="admin">1 · admin</button>
           <button role="tab" aria-selected="false" data-tab="machine">2 · machine</button>
           <button role="tab" aria-selected="false" data-tab="tester">3 · tester</button>
           <button role="tab" aria-selected="false" data-tab="harness">4 · harness</button>
           <button role="tab" aria-selected="false" data-tab="archive">end · archive</button>
         </div>
       </div>
-      <pre class="term-body" id="term-body" role="tabpanel" tabindex="0"><noscript>$ mycelium project create acme-q4 --ends 2026-12-01 --scope 10.10.0.0/24
+      <pre class="term-body" id="term-body" role="tabpanel" tabindex="0"><noscript>$ curl -fsSL https://github.com/mycelium-rs/mycelium/releases/latest/download/install-server.sh | sudo sh
+$ curl -fsSLk --pinnedpubkey sha256//... https://10.0.0.5:8443/download/install-client.sh | sh -s -- --url https://10.0.0.5:8443 --fingerprint 3f1c... --pair mycp_...
+$ mycelium project create acme-q4 --ends 2026-12-01 --scope 10.10.0.0/24
 $ mycelium join-token -p acme-q4
 # curl -fsSL https://&lt;server&gt;/install.sh | sh -s -- --url https://&lt;server&gt; --token mycj_...
 $ mycelium connect acme-q4
@@ -211,9 +215,9 @@ $ ssh acme-q4-kali-1</noscript></pre>
     </div>
 
     <div class="steps">
-      <div class="reveal"><b>Server</b><span>Run the container image or the systemd unit behind TLS. A self-signed certificate works: agents and clients pin its fingerprint.</span></div>
+      <div class="reveal"><b>Server</b><span>One command on a systemd host, or the container image. A self-signed certificate works: agents and clients pin its fingerprint, and every command the server prints already carries it.</span></div>
       <div class="reveal"><b>Machines</b><span>Kali on amd64 or arm64. The installer checks the binary against <code>SHA256SUMS</code> before it joins.</span></div>
-      <div class="reveal"><b>Clients</b><span>Linux laptops and CI runners. The client installs without root, users or services.</span></div>
+      <div class="reveal"><b>Clients</b><span>Linux laptops and CI runners. The client installs without root, users or services; a one-time pairing command logs it in without typing a password.</span></div>
     </div>
   </div>
 </section>

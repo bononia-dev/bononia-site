@@ -258,6 +258,12 @@
     if (!body) return
     const tabs = [...document.querySelectorAll('.tabs [data-tab]')]
     const scripts = {
+      server: [
+        ['$', 'curl -fsSL https://github.com/mycelium-rs/mycelium/releases/latest/download/install-server.sh | sudo sh'],
+        ['', '', 'detects 10.0.0.5, self-signed certificate, starts mycelium-server.service'],
+        ['', '', 'prints the admin password and a one-time command for your laptop:'],
+        ['$', 'curl -fsSLk --pinnedpubkey sha256//... https://10.0.0.5:8443/download/install-client.sh | sh -s -- --url https://10.0.0.5:8443 --fingerprint 3f1c... --pair mycp_...', 'on your laptop: installs, pairs, asks for a new admin password'],
+      ],
       admin: [
         ['$', 'mycelium project create acme-q4 --ends 2026-12-01 --scope 10.10.0.0/24'],
         ['$', 'mycelium user create alice --role tester', 'prompts for alice\'s password'],
@@ -355,13 +361,13 @@
       })
     })
 
-    select('admin', false)
+    select('server', false)
     if (reduced || !('IntersectionObserver' in window)) return
     const io = new IntersectionObserver(
       ([e]) => {
         if (!e.isIntersecting) return
         io.disconnect()
-        if (!started) select('admin', true)
+        if (!started) select('server', true)
       },
       { threshold: 0.5 },
     )

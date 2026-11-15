@@ -19,6 +19,7 @@ const pages = [
     title: 'What is mycelium?',
     description: 'Scoped SSH access to pentest machines for testers and their AI harnesses.',
   },
+  { slug: 'install', file: 'README.md', sections: ['Install a server with one command'], title: 'Install a server' },
   { slug: 'quick-start', file: 'README.md', sections: ['Quick start'], title: 'Quick start' },
   { slug: 'server', file: 'README.md', sections: ['Run the server'], title: 'Run the server' },
   { slug: 'machines', file: 'README.md', sections: ['Add a machine'], title: 'Add a machine' },
