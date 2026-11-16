@@ -128,6 +128,38 @@ docker compose -f deploy/compose.lan.yaml up -d --force-recreate
 The image's `/install.sh` then offers only this architecture, so join machines of the same
 architecture, or use `make dist` for both.
 
+### Development server (debug build, local template repo)
+
+`deploy/compose.dev.yaml` runs the server from a debug build for your architecture only, with
+the template repo checkout `../mycelium-templates` as the builtin `community` repo. There is no
+release or cross build and no image rebuild per code change: `scripts/dev-prepare.sh` builds
+`target/dev/` (the server binary, and `download/` with a copy without debug info that joining
+machines get), and the container mounts it.
+
+```sh
+sh scripts/dev-prepare.sh
+MYCELIUM_HOST=192.168.124.1 docker compose -f deploy/compose.dev.yaml up --build   # or podman
+bin/mycelium login http://192.168.124.1:8080 --insecure-dev -u admin              # password dev-admin-pw
+```
+
+In VS Code, the launch configuration **mycelium dev server (compose)** (`.vscode/launch.json`)
+does the same: it runs the task `dev: prepare`, starts the container in a terminal and stops
+it when the session ends (`dev: down`). Set `MYCELIUM_HOST` there. `dev: reset` deletes the
+server's data.
+
+- `MYCELIUM_HOST`: the address machines and clients use, e.g. `192.168.124.1` for libvirt's
+  `virbr0`. Allow 8080/tcp there (`sudo firewall-cmd --zone=libvirt --add-port=8080/tcp`).
+- `MYCELIUM_TEMPLATES` (default `../mycelium-templates`) and `MYCELIUM_TEMPLATES_REF` (default
+  `main`): the server reads commits, not the working tree. Commit a template change and
+  restart the server; it syncs at start and every 15 minutes.
+- Plain HTTP, local repos allowed, and the admin password is fixed
+  (`MYCELIUM_DEV_ADMIN_PASSWORD`, default `dev-admin-pw`). Do not use it for real projects.
+- The image (`deploy/Containerfile.dev`, Debian 13) only adds git. The debug build links the
+  host's glibc, so the image and joined machines need a glibc at least as new as the one the
+  build references (Fedora 44 builds run on Debian 13 and Kali rolling, not on Debian 12).
+- It uses its own container (`mycelium-dev`) and volume (`mycelium-dev-data`), next to
+  `compose.lan.yaml`.
+
 ### Reset a development setup
 
 Remove joined machines first, while the server still knows them: their agents undo everything

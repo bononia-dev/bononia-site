@@ -16,6 +16,10 @@ mycelium 2: scoped SSH access per project instead of tunneled jobs. Not wire-com
 
 ### Added
 
+- Development server: `deploy/compose.dev.yaml` (Debian 13 runtime image
+  `deploy/Containerfile.dev`) runs a debug build for the host's architecture from
+  `target/dev` (`scripts/dev-prepare.sh`) with a local template repo checkout; VS Code launch
+  configuration and tasks in `.vscode/`.
 - Apps can clean up after themselves: the agent runs `uninstall.sh` in the app directory
   (`MYCELIUM_APP_DIR`, written by the template's install script) as root before it purges the
   app's packages, on uninstall and on machine removal. A hook that is not a regular file owned

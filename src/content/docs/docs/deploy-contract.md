@@ -44,6 +44,7 @@ Agent:
 | `install-client.sh` | client installer, no root (POSIX sh), served as `/download/install-client.sh` |
 | `compose.yaml` | hardened container settings (read-only, no capabilities, tmpfs `/tmp`) |
 | `compose.lan.yaml` | the same settings with a self-signed certificate on a LAN address, no proxy (development) |
+| `compose.dev.yaml`, `Containerfile.dev` | development server: debug build from `target/dev` (`scripts/dev-prepare.sh`), local template repo, plain HTTP |
 | `mycelium-agent.service` | agent unit (also embedded in `install.sh`) |
 | `mycelium-server.service` | server unit |
 | `Containerfile` | multi-arch distroless server image with the download dir |
