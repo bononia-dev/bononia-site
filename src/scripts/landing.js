@@ -247,7 +247,7 @@
       bar.classList.toggle('short', life < 8)
       if (left === 0) text.textContent = 'The project has ended. Certificates have expired and no new ones are issued.'
       else if (life < 8) text.textContent = `The certificate is valid for ${life} h. It is cut at the project end, not at the usual 8 h.`
-      else text.textContent = 'The certificate is valid for 8 h. mycelium connect renews it while it runs.'
+      else text.textContent = 'The certificate is valid for 8 h. bononia connect renews it while it runs.'
     }
     range.addEventListener('input', update)
     update()
@@ -259,35 +259,35 @@
     const tabs = [...document.querySelectorAll('.tabs [data-tab]')]
     const scripts = {
       server: [
-        ['$', 'curl -fsSL https://github.com/mycelium-rs/mycelium/releases/latest/download/install-server.sh | sudo sh'],
-        ['', '', 'detects 10.0.0.5, self-signed certificate, starts mycelium-server.service'],
+        ['$', 'curl -fsSL https://github.com/bononia/bononia-main/releases/latest/download/install-server.sh | sudo sh'],
+        ['', '', 'detects 10.0.0.5, self-signed certificate, starts bononia-server.service'],
         ['', '', 'prints the admin password and a one-time command for your laptop:'],
         ['$', 'curl -fsSLk --pinnedpubkey sha256//... https://10.0.0.5:8443/download/install-client.sh | sh -s -- --url https://10.0.0.5:8443 --fingerprint 3f1c... --pair mycp_...', 'on your laptop: installs, pairs, asks for a new admin password'],
       ],
       admin: [
-        ['$', 'mycelium project create acme-q4 --ends 2026-12-01 --scope 10.10.0.0/24'],
-        ['$', 'mycelium user create alice --pair -p acme-q4', 'adds alice and prints her one-time setup command, no password'],
-        ['$', 'mycelium join-token -p acme-q4', 'prints the machine install command'],
+        ['$', 'bononia project create acme-q4 --ends 2026-12-01 --scope 10.10.0.0/24'],
+        ['$', 'bononia user create alice --pair -p acme-q4', 'adds alice and prints her one-time setup command, no password'],
+        ['$', 'bononia join-token -p acme-q4', 'prints the machine install command'],
       ],
       machine: [
         ['#', 'curl -fsSL https://<server>/install.sh | sh -s -- --url https://<server> --token mycj_...'],
-        ['', '', 'checks mycelium-agent against SHA256SUMS, joins, starts mycelium-agent.service'],
+        ['', '', 'checks bononia-agent against SHA256SUMS, joins, starts bononia-agent.service'],
         ['', '', 'from now on the agent polls the server and applies the project\'s state'],
-        ['$', 'mycelium machines', 'on the admin\'s laptop: status and enforcement'],
+        ['$', 'bononia machines', 'on the admin\'s laptop: status and enforcement'],
       ],
       tester: [
         ['$', 'curl -fsSL https://<server>/download/install-client.sh | sh -s -- --url https://<server> --project acme-q4 --pair mycp_...', 'installs and logs in, no password'],
-        ['$', 'mycelium ssh kali-1', 'starts connect in the background, opens a shell'],
+        ['$', 'bononia ssh kali-1', 'starts connect in the background, opens a shell'],
         ['$', 'scp acme-q4-kali-1:scan.xml .', 'scp, rsync and friends just work'],
       ],
       harness: [
-        ['$', 'mycelium init acme-q4 -w acme-q4 && cd acme-q4', 'workspace: AGENTS.md section and skills'],
-        ['$', 'mycelium up -- claude', 'connects in the background, starts the harness here'],
-        ['', '', 'the harness runs mycelium exec, run, sync and forward; all logged in .mycelium/audit.jsonl'],
+        ['$', 'bononia init acme-q4 -w acme-q4 && cd acme-q4', 'workspace: AGENTS.md section and skills'],
+        ['$', 'bononia up -- claude', 'connects in the background, starts the harness here'],
+        ['', '', 'the harness runs bononia exec, run, sync and forward; all logged in .bononia/audit.jsonl'],
       ],
       archive: [
-        ['$', 'mycelium sync acme-q4-kali-1', 'copy loot into the workspace first'],
-        ['$', 'mycelium project archive acme-q4', 'writes the setup document'],
+        ['$', 'bononia sync acme-q4-kali-1', 'copy loot into the workspace first'],
+        ['$', 'bononia project archive acme-q4', 'writes the setup document'],
         ['', '', 'agents delete users, sudoers, sshd, nftables, the profile, apps, loot'],
         ['', '', 'and then themselves'],
       ],

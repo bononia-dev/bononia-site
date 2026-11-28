@@ -2,7 +2,7 @@ import { defineConfig } from 'astro/config'
 import starlight from '@astrojs/starlight'
 import mermaid from 'astro-mermaid'
 
-const repo = 'https://github.com/mycelium-rs/mycelium'
+const repo = 'https://github.com/bononia/bononia-main'
 
 export default defineConfig({
   site: process.env.SITE_URL || 'http://localhost:4321',
@@ -10,7 +10,7 @@ export default defineConfig({
   integrations: [
     mermaid({ theme: 'dark', autoTheme: true }),
     starlight({
-      title: 'mycelium',
+      title: 'bononia',
       description: 'Scoped SSH access to pentest machines for testers and their AI harnesses, per project.',
       logo: { src: './src/assets/logo.svg' },
       favicon: '/favicon.svg',
