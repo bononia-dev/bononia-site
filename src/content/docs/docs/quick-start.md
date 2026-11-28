@@ -13,7 +13,7 @@ if the VM reaches the laptop on another one, e.g. `192.168.122.1` for libvirt).
 # 1. server (laptop)
 make build
 HOST=$(hostname -I | awk '{print $1}')
-bin/mycelium server --insecure-dev --data-dir /tmp/myc-server --listen 0.0.0.0:8080 \
+bin/mycelium-server --insecure-dev --data-dir /tmp/myc-server --listen 0.0.0.0:8080 \
   --public-url http://$HOST:8080
 #    prints the panel URL and the generated admin password (in /tmp/myc-server/initial-admin-password);
 #    it must be changed at the first login
@@ -27,15 +27,16 @@ bin/mycelium project member demo alice --role tester                           #
 bin/mycelium join-token -p demo                                                # note the mycj_... token
 
 # 3. machine (Kali VM, as root)
-scp laptop:mycelium-rs/bin/mycelium /usr/local/bin/mycelium
-mycelium join http://<HOST>:8080 --insecure-dev --token mycj_...   # join-token prints this line
-#    writes /etc/mycelium and starts mycelium-agent.service; check it with `bin/mycelium machines`
+scp laptop:mycelium-rs/bin/mycelium-agent /usr/local/bin/mycelium-agent
+mycelium-agent join http://<HOST>:8080 --insecure-dev --token mycj_...
+#    writes /etc/mycelium and starts mycelium-agent.service; `mycelium-agent status` shows
+#    whether it reaches the server, `bin/mycelium machines` on the laptop lists it
 
 # 4. tester (laptop; use another --config so that the admin login is kept)
 export MYCELIUM_CONFIG=~/.config/mycelium/alice.yaml
 bin/mycelium login http://$HOST:8080 --insecure-dev --username alice -p demo
-bin/mycelium connect demo            # keep it running; it serves the certificate
-ssh demo-<machine>                   # host aliases are in ~/.ssh/mycelium/config
+bin/mycelium ssh                     # pick the machine; starts connect in the background
+#    or by hand: bin/mycelium connect demo (keep it running), then ssh demo-<machine>
 ```
 
 `make smoke` (`deploy/smoke.sh`) runs the same flow on localhost, with the agent in
@@ -54,8 +55,8 @@ files (`~/.config/mycelium`, `~/.ssh/mycelium`); the server keeps its state in `
 
 ```sh
 # 1. server; --download-dir serves /install.sh and /download/ (run `make dist` first)
-bin/mycelium server --insecure-dev --data-dir /tmp/myc-server --listen 127.0.0.1:8080 \
-  --download-dir dist/download
+bin/mycelium-server --insecure-dev --data-dir /tmp/myc-server --listen 127.0.0.1:8080 \
+  --download-dir dist/download   # make dist with the same version, or the server refuses it
 
 # 2. admin (second terminal)
 bin/mycelium login http://127.0.0.1:8080 --insecure-dev --username admin   # then choose a new password
@@ -65,9 +66,9 @@ bin/mycelium project member demo alice --role tester
 bin/mycelium join-token -p demo                     # note the mycj_... token
 
 # 3. machine without root: join into temp dirs, the agent only logs what it would apply
-bin/mycelium join http://127.0.0.1:8080 --insecure-dev --token mycj_... --no-systemd \
+bin/mycelium-agent join http://127.0.0.1:8080 --insecure-dev --token mycj_... --no-systemd \
   --connect-host 127.0.0.1 --config-dir /tmp/myc-machine/etc --state-dir /tmp/myc-machine/var
-bin/mycelium agent run --dry-run --config-dir /tmp/myc-machine/etc --state-dir /tmp/myc-machine/var
+bin/mycelium-agent run --dry-run --config-dir /tmp/myc-machine/etc --state-dir /tmp/myc-machine/var
 
 # 4. tester (third terminal; a separate config keeps the admin login)
 export MYCELIUM_CONFIG=~/.config/mycelium/alice.yaml
@@ -78,7 +79,7 @@ bin/mycelium connect demo                           # certificates and ~/.ssh/my
 With `--dry-run` no sshd listens on port 2222, so `ssh demo-<machine>` is refused; everything
 up to the certificate and the ssh config works. For real SSH sessions, join a VM or container
 instead (`--connect-host <address clients can reach>`). Joining the development host itself
-(`sudo mycelium join ...` or `install.sh`) applies the machine state to it for real: users,
+(`sudo mycelium-agent join ...` or `install.sh`) applies the machine state to it for real: users,
 sudoers, an sshd on port 2222, nftables and AppArmor.
 
 ### Container on a development laptop
@@ -117,9 +118,13 @@ cargo-zigbuild (`pip install ziglang cargo-zigbuild`):
 T=$(uname -m)-unknown-linux-musl                          # x86_64 or aarch64
 A=$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/')
 rustup target add $T
-cargo zigbuild --release --locked -p mycelium-cli --target $T
-rm -rf dist/download && mkdir -p dist && rm -f dist/mycelium-linux-*
-cp target/$T/release/mycelium dist/mycelium-linux-$A
+export MYCELIUM_VERSION=$(git describe --tags --always --dirty)
+rm -rf dist/download && mkdir -p dist && rm -f dist/mycelium-*
+for b in mycelium=client mycelium-agent=agent mycelium-server=server; do
+  cargo zigbuild --release --locked -p mycelium-cli --no-default-features --features ${b#*=} \
+    --bin ${b%%=*} --target $T
+  cp target/$T/release/${b%%=*} dist/${b%%=*}-linux-$A
+done
 sh deploy/download-dir.sh dist dist/download
 docker build --build-arg DIST=prebuilt -f deploy/Containerfile -t localhost/mycelium:latest .
 docker compose -f deploy/compose.lan.yaml up -d --force-recreate
@@ -133,65 +138,96 @@ architecture, or use `make dist` for both.
 `deploy/compose.dev.yaml` runs the server from a debug build for your architecture only, with
 the template repo checkout `../mycelium-templates` as the builtin `community` repo. There is no
 release or cross build and no image rebuild per code change: `scripts/dev-prepare.sh` builds
-`target/dev/` (the server binary, and `download/` with a copy without debug info that joining
-machines get), and the container mounts it.
+`target/dev/` (`mycelium-server`, `mycelium-agent`, `mycelium`, and `download/` with copies
+without debug info that machines and clients get, plus `VERSION`), and the container mounts
+it. After a rebuild restart the container; joined machines then upgrade in place (see
+[Iterate on a machine](#iterate-on-a-machine)).
 
 ```sh
 sh scripts/dev-prepare.sh
-MYCELIUM_HOST=192.168.124.1 docker compose -f deploy/compose.dev.yaml up --build   # or podman
-bin/mycelium login http://192.168.124.1:8080 --insecure-dev -u admin              # password dev-admin-pw
+docker compose -f deploy/compose.dev.yaml up --build            # or podman
+bin/mycelium login http://127.0.0.1:8080 --insecure-dev -u admin  # password adminadmin
 ```
 
 In VS Code, the launch configuration **mycelium dev server (compose)** (`.vscode/launch.json`)
 does the same: it runs the task `dev: prepare`, starts the container in a terminal and stops
-it when the session ends (`dev: down`). Set `MYCELIUM_HOST` there. `dev: reset` deletes the
-server's data.
+it when the session ends (`dev: down`); the data stays for the next launch. **mycelium dev
+server (compose, reset)** deletes the server's data first (task `dev: reset`): users,
+projects, machines and the SSH CA, so log in again and rejoin VMs. Both read `MYCELIUM_HOST`
+from `deploy/.env` (not committed, e.g. `MYCELIUM_HOST=192.168.124.1`) or from the
+environment VS Code was started in.
 
-- `MYCELIUM_HOST`: the address machines and clients use, e.g. `192.168.124.1` for libvirt's
-  `virbr0`. Allow 8080/tcp there (`sudo firewall-cmd --zone=libvirt --add-port=8080/tcp`).
+- `MYCELIUM_HOST` (default `127.0.0.1`): the IP of this host that machines and clients use.
+  The port is published on that IP only, so by default the server is reachable from this host
+  alone (an agent installed on the host works). For libvirt VMs use `192.168.124.1`
+  (`virbr0`; libvirt's `default` network must be up when the container starts) and allow
+  8080/tcp there (`sudo firewall-cmd --zone=libvirt --add-port=8080/tcp`).
 - `MYCELIUM_TEMPLATES` (default `../mycelium-templates`) and `MYCELIUM_TEMPLATES_REF` (default
   `main`): the server reads commits, not the working tree. Commit a template change and
   restart the server; it syncs at start and every 15 minutes.
+- `MYCELIUM_DEV_ARCHES` (default: the host's architecture, e.g. `amd64 arm64`): the
+  architectures `/install.sh` and `/install-client.sh` offer, for machines like a Raspberry Pi
+  on an amd64 laptop. `dev-prepare.sh` reads it from the environment or `deploy/.env`; other
+  architectures are static musl debug builds with cargo-zigbuild
+  (`pip install ziglang cargo-zigbuild`); they get the agent and the client, not the server.
+  Without it, the installers on such a machine stop with "the server offers no agent for
+  linux-arm64".
+- The panel is served from the mounted `web/` (`--web-dir`; a debug build does not embed
+  it), so panel changes show after a browser reload.
 - Plain HTTP, local repos allowed, and the admin password is fixed
-  (`MYCELIUM_DEV_ADMIN_PASSWORD`, default `dev-admin-pw`). Do not use it for real projects.
+  (`MYCELIUM_DEV_ADMIN_PASSWORD`, default `adminadmin`). Do not use it for real projects.
 - The image (`deploy/Containerfile.dev`, Debian 13) only adds git. The debug build links the
   host's glibc, so the image and joined machines need a glibc at least as new as the one the
   build references (Fedora 44 builds run on Debian 13 and Kali rolling, not on Debian 12).
 - It uses its own container (`mycelium-dev`) and volume (`mycelium-dev-data`), next to
   `compose.lan.yaml`.
 
-### Reset a development setup
+### Iterate on a machine
 
-Remove joined machines first, while the server still knows them: their agents undo everything
-recorded in `/var/lib/mycelium/state.json` and uninstall themselves. After the server is wiped,
-installed agents have no server left to tell them.
+The server only serves binaries of its own build (`download/VERSION`), so after a rebuild a
+machine upgrades with the same installer, without a new token:
 
 ```sh
-# 1. machines
-bin/mycelium machines
-bin/mycelium machine rm <name>        # wait until `systemctl is-active mycelium-agent` is inactive
+# upgrade in place: replaces mycelium-agent, restarts it, keeps the join and the applied state
+curl -fsSL http://<HOST>:8080/install.sh | sh -s -- --url http://<HOST>:8080 --insecure-dev
+
+# start over: undo everything, remove the machine on the server, join again
+curl -fsSL http://<HOST>:8080/install.sh | sh -s -- --url http://<HOST>:8080 --insecure-dev \
+  --clean --token mycj_...
+
+# remove: undo everything and uninstall (also without a server: then the machine stays listed)
+curl -fsSL http://<HOST>:8080/install.sh | sh -s -- --uninstall
+sudo mycelium-agent uninstall              # the same, with the installed agent
+sudo mycelium-agent status                 # joined? server reachable? key accepted? applied?
+```
+
+`mycelium-agent uninstall` stops the agent, tells the server that the machine leaves
+(`POST /api/v1/agent/leave`; it disappears from the project like with `mycelium machine rm`),
+undoes everything recorded in `/var/lib/mycelium/state.json` (users and their sessions,
+sudoers, the mycelium sshd, the nftables table, the AppArmor profile, apps, project data) and
+deletes `/etc/mycelium`, the unit and the binary. `--keep-loot`, `--keep-apps`,
+`--keep-binary` and `--keep-machine` (do not remove it on the server) keep parts. Machines
+installed with the single `mycelium` binary of earlier versions are migrated by the installer
+(upgrade, `--clean` or `--uninstall`).
+
+On a workstation, `mycelium uninstall` (or `install-client.sh --uninstall`) revokes the stored
+logins on their servers and deletes `~/.config/mycelium`, `~/.ssh/mycelium` with the `Include`
+lines in `~/.ssh/config`, and the binary; workspaces stay. Running `install-client.sh` again
+replaces the binary with the server's version.
+
+### Reset a development setup
+
+```sh
+# 1. machines (while the server runs; each also works alone, see above)
+sudo mycelium-agent uninstall --yes   # on each machine; or `mycelium machine rm <name>`
 
 # 2. server: users, projects, machines, tokens, SSH CA, catalog cache
 #    stop the server, then
 rm -rf /tmp/myc-server                # its --data-dir; the next start prints a new admin password
 
 # 3. client: logins, certificates, ssh config
-rm -rf ~/.config/mycelium ~/.ssh/mycelium
-#    and delete the `Include ".../.ssh/mycelium/config"` line `connect` added to ~/.ssh/config
+mycelium uninstall --yes --keep-binary
 
 # 4. dry-run machines (temp dirs, nothing applied)
 rm -rf /tmp/myc-machine
 ```
-
-If an installed agent cannot be removed through the server (the server is already gone), remove
-it by hand. This does not undo its changes:
-
-```sh
-sudo systemctl disable --now mycelium-agent.service
-sudo rm /etc/systemd/system/mycelium-agent.service && sudo systemctl daemon-reload
-sudo cat /var/lib/mycelium/state.json   # the users, files and rules it created
-sudo rm -rf /etc/mycelium /var/lib/mycelium /usr/local/bin/mycelium
-```
-
-Then delete what `state.json` lists: the `myc-*` users, the sudoers files, the mycelium sshd,
-the AppArmor profiles and the nftables table (`sudo nft delete table inet mycelium`).

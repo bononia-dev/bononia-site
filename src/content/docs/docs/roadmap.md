@@ -22,7 +22,7 @@ Legend: **done** = implemented with tests on `v2`; **partial** = usable but inco
 | Security (review) | per-admin principals `myc-admin-<name>`; effective enforcement with reasons (sudo, `net_admin`, `net_raw`, no AppArmor); commit-confirm for `sshAllow`; loot status in the heartbeat, sync marker, archive refused while loot is unsynced, `--keep-loot`/`--force`; token expiry (90 d default), `logout` revokes, scoped tokens (`mycelium token`), `user revoke-tokens`; host certificates re-signed on connect-address change and before expiry with sshd reload; endpoint `type: mcp`; threat model in `Vision.md`/`SECURITY.md` |
 | Agent | HTTPS polling (`/agent/heartbeat`, `/agent/state`), separate cert-only sshd on 2222 with per-user `cert-authority,principals=` keys (CA separation holds), `AllowUsers`, `PermitOpen` per endpoint, tester users and project group, sudoers (`visudo -cf`), nftables `inet mycelium` (v4 + v6 sets, per-tester egress, app ports, `ssh_allow`, server reachability check with revert), AppArmor session profile with execute allowlist (complain/enforce), denial reporting, apps (apt, install script, file capabilities, udev), `state.json` undo, `--dry-run`, Kali baseline *check* |
 | Capabilities | registry per machine (baseline/app/manual/learned), discovery at join and `caps scan`, suggestions from denials, presets built in and from template repos, `GET /machines/{id}/capabilities/view`, `mycelium caps add\|rm\|suggestions\|copy\|discovery\|scan\|presets` |
-| Templates | `install`/`abilities`/`devices`/`ports`/`outputs`/`service.endpoints`, native runtime, install script with an uninstall hook (`$MYCELIUM_APP_DIR/uninstall.sh`), custom repos with a pinned `ref`, local repos for development (`--allow-local-repos`), per-project allowlist, app-derived capabilities; reference template `mitmrouter` 1.1.0 |
+| Templates | `install`/`abilities`/`devices`/`ports`/`outputs`/`service.endpoints`, native runtime, install script with an uninstall hook (`$MYCELIUM_APP_DIR/uninstall.sh`), custom repos with a pinned `ref`, local repos for development (`--allow-local-repos`), per-project allowlist, app-derived capabilities; reference template `mitmrouter` 1.2.0 |
 | Client | `connect` (ephemeral key, built-in ssh-agent, `~/.ssh/mycelium/config` + `known_hosts` with host CA, auto-renew), `exec`, typed `run`, `sync [--follow]`, `forward`, workspace audit log `.mycelium/audit.jsonl` (`human`/`harness`), TLS fingerprint pinning, `--json` |
 | Harness | `mycelium init [--refresh]` (AGENTS.md section), `mycelium skill install [--harness agents\|claude\|kilo] [--dir]` |
 | External web services | services on hosts without an agent (`mycelium service`, `project service attach`, `mycelium services`), `### Web services` in `AGENTS.md`, one `mycelium-<name>` skill each with pruning; documented only (direct from the laptop, not enforced), no credentials stored |
@@ -53,6 +53,10 @@ The eight review items shipped (see *Done → Security*). What is left of them:
 | 4 | Encrypt template repo credentials at rest (`crates/store/src/repos.rs`) | plain JSON in the database | S |
 | 5 | `mitmrouter`: `mcp` endpoint for mitmproxy (list flows, replay, intercept); test the WiFi path on real hardware (see *Apps*) | the LLM can only read the synced flow file | M |
 | 6 | Store install answers per app (`machine install --set name=value`) and pass them to endpoints and the install script | apps are installed with the prompt defaults only; `tshark-capture` (required `iface` prompt) cannot be instantiated | M |
+| 7 | Declarative install sources: `install.native.git` (url + commit) and `install.native.release` (url + sha256) checked by the agent, instead of fetching in the install script | every app comes from its official channel; today only apt is declarative, other sources are pinned by hand in each script | M |
+| 8 | Install the Renovate GitHub App on `mycelium-rs/templates` with `renovate.json` (regex manager for `# renovate: datasource=... depName=... currentValue=...` comments above `*_COMMIT=` pins in `templates/*/install.sh`); add the comment to `mitmrouter`'s `UPSTREAM_COMMIT` | upstream updates of pinned sources (git commits, later releases) arrive as reviewable PRs; Dependabot cannot read pins in shell scripts | S |
+| 9 | Shared machines: admin flag per machine (`machine set <m> --shared`, panel toggle) that allows assigning it to several projects at once; default stays one project per machine. Needs a machine↔project join table, desired state merging users/policies of all projects (nftables per project, scope union or per-tester egress), certificate principals per project, archive removes only that project's part | lab machines (SDR, hardware benches) used by several engagements in parallel | L |
+| 10 | Document running a client next to the dev server on the same host (`XDG_CONFIG_HOME`/`HOME` per identity, `127.0.0.1` vs `MYCELIUM_HOST`) in README *Development server* and `../mycelium-site` | developers test admin and tester flows without a second machine | S |
 
 Not planned: a certificate kill switch (KRL). Access ends with the certificate (8 h, capped at
 `ends_at`); removing a member, revoking tokens or archiving stops renewal.
@@ -96,7 +100,7 @@ for that a `command` is enough.
 |---|---|---|---|
 | `tshark-capture` | command | done | – |
 | `binwalk` | command | done | – |
-| `mitmrouter` | service | partial | 1.1.0 has `install` (apt + script, uninstall hook), `abilities` (sudo), `ports`, `outputs`; wired path tested in a container, the hostapd path not yet on hardware; no `mcp` endpoint; 2.4 GHz WPA2 only |
+| `mitmrouter` | service | partial | 1.2.0 installs nmatt0/mitmrouter (git, pinned commit) and mitmproxy (apt); `install` (uninstall hook), `abilities` (sudo), `ports`, `outputs`; wired path tested in a container, the hostapd path not yet on hardware; no `mcp` endpoint; 2.4 GHz WPA2 only |
 | `frida-server` | service | partial | no `install`; endpoint is a raw port, needs a `mcp` endpoint (or `command`s: list processes, run script) to be useful for an LLM |
 | `terminal` | service | partial | `type: terminal` endpoint; no `install` block for `ttyd` |
 
@@ -108,7 +112,7 @@ the other community templates do not use them yet.
 | App | Kind | MCP | Use case | Notes | Size |
 |---|---|---|---|---|---|
 | `wireshark` | service + commands | yes | IoT MITM | Wireshark in the browser on a tap of `mitmrouter`; commands `start_capture`/`stop_capture`/`save_pcap`; MCP: filters, follow stream, export | M |
-| `mitmrouter` v2 | service | yes | IoT MITM | native install, wired + WiFi AP and flows as `outputs` shipped in 1.1.0; open: mitmproxy MCP (list flows, replay, intercept), 5 GHz | M |
+| `mitmrouter` v2 | service | yes | IoT MITM | native install, wired + WiFi AP and flows as `outputs` shipped in 1.2.0; open: mitmproxy MCP (list flows, replay, intercept), 5 GHz | M |
 | `traffic-enum` | command | – | IoT MITM, web | OpenAPI from mitmproxy/HAR capture, katana crawl, ffuf/feroxbuster | S |
 | `uart` | service + commands | yes | hardware | serial console; commands send/expect, transcript as output; `devices: [tty]` | M |
 | `moria` | command | – | firmware | structure identification + unpack | S |

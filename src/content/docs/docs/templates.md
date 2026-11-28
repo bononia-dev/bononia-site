@@ -33,7 +33,7 @@ the app stays installed and the machine reports the error.
 
 ### Template repo on the server host (development)
 
-`mycelium server --allow-local-repos` (`MYCELIUM_ALLOW_LOCAL_REPOS`) accepts local paths and
+`mycelium-server --allow-local-repos` (`MYCELIUM_ALLOW_LOCAL_REPOS`) accepts local paths and
 `file://` URLs as template repos, read with the `git` program. With
 `--default-repo-url file:///path/to/templates` the builtin `community` repo is a checkout on
 the server host: commit there and sync the repo to try a template before it is published.
@@ -41,11 +41,14 @@ Leave it off in production: an admin could otherwise read any git repository on 
 
 ### MITM router for a device under test
 
-`community/mitmrouter` puts a device behind a machine: a WPA2 access point (`--wifi`, a WiFi
-interface with AP mode) and/or a wired port (`--lan`), DHCP and DNS on the bridge `mitm0`
-(`10.99.0.1/24`), NAT to the machine's uplink, and TCP 80/443 (`--ports`) redirected to
-mitmproxy in transparent mode. mitmproxy runs as its own system user, so the project scope of
-the testers does not apply to the device's traffic.
+`community/mitmrouter` puts a device behind a machine with
+[nmatt0/mitmrouter](https://github.com/nmatt0/mitmrouter), cloned from GitHub at a pinned
+commit: a WPA2 access point (`--wifi`, a WiFi interface with AP mode) and/or a wired port
+(`--lan`), DHCP and DNS on the bridge `mitm0` (`10.99.0.1/24`) and NAT to the machine's uplink.
+The template adds mitmproxy (Kali package) in transparent mode for TCP 80/443 (`--ports`); it
+runs as its own system user, so the project scope of the testers does not apply to the
+device's traffic. mitmrouter stops every dnsmasq and wpa_supplicant on the machine: use a
+dedicated machine or VM.
 
 ```sh
 mycelium machine install kali-1 community/mitmrouter       # admin; the agent installs it

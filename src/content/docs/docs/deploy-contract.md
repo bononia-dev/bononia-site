@@ -13,12 +13,16 @@ Server (unauthenticated, read-only):
 | Route | Serves |
 |---|---|
 | `GET /install.sh` | `<download-dir>/install.sh` |
-| `GET /download/mycelium-<os>-<arch>[.exe]` | the binaries of the server's own version |
+| `GET /download/mycelium-<os>-<arch>[.exe]` | the client of the server's own version |
+| `GET /download/mycelium-agent-<os>-<arch>` | the agent of the server's own version |
+| `GET /download/mycelium-server-<os>-<arch>` | the server binary (for `install-server.sh --from`) |
 | `GET /download/SHA256SUMS` | `sha256sum` format: `<hex>  <file>` |
+| `GET /download/VERSION` | the version of these binaries; the server only starts when it is its own |
 | `GET /download/<version>/<file>` | optional, pinned releases for `install.sh --version` |
 
 - The download dir is set with `--download-dir` or env `MYCELIUM_DOWNLOAD_DIR` (the image uses
-  `/usr/share/mycelium/download`). `deploy/download-dir.sh <dist-dir> <out-dir>` builds it.
+  `/usr/share/mycelium/download`). `MYCELIUM_VERSION=<v> deploy/download-dir.sh <dist-dir>
+  <out-dir>` builds it.
 - `JoinTokenCreated.installCommand` is
   `curl -fsSL <url>/install.sh | sh -s -- --url <url> --token <token>`; for a pinned
   certificate `curl -fsSLk --pinnedpubkey sha256//<base64> ... --fingerprint <hex>`, and
@@ -30,22 +34,26 @@ Server (unauthenticated, read-only):
 
 Agent:
 
-- `mycelium join <url> --token mycj_... [--fingerprint H] [--connect-host H] [--insecure-dev]`
+- `mycelium-agent join <url> --token mycj_... [--fingerprint H] [--connect-host H] [--insecure-dev]`
   runs as root. It writes `/etc/mycelium/machine.key` and the sshd host key, and may also write
   `/etc/systemd/system/mycelium-agent.service`. If it does not, `install.sh` installs
   `deploy/mycelium-agent.service`; keep the two in sync.
-- `mycelium agent run` runs as root with the working directory `/var/lib/mycelium`.
+- `mycelium-agent run` runs as root with the working directory `/var/lib/mycelium`.
+- `mycelium-agent uninstall --yes [--keep-loot] [--keep-apps] [--keep-binary] [--keep-machine]`
+  undoes everything and removes the agent (`install.sh --uninstall`, `--clean`);
+  `mycelium-agent status` is read-only.
 
 ## Files in `deploy/`
 
 | File | Purpose |
 |---|---|
-| `install.sh` | one-line machine installer (POSIX sh, shellcheck-clean) |
-| `install-client.sh` | client installer, no root (POSIX sh), served as `/download/install-client.sh` |
+| `install.sh` | one-line machine installer: install, upgrade, `--clean`, `--uninstall` (POSIX sh, shellcheck-clean) |
+| `install-client.sh` | client installer, no root (POSIX sh), served as `/download/install-client.sh`; `--uninstall` |
+| `install-server.sh` | server installer (systemd); `--uninstall [--purge]` |
 | `compose.yaml` | hardened container settings (read-only, no capabilities, tmpfs `/tmp`) |
 | `compose.lan.yaml` | the same settings with a self-signed certificate on a LAN address, no proxy (development) |
 | `compose.dev.yaml`, `Containerfile.dev` | development server: debug build from `target/dev` (`scripts/dev-prepare.sh`), local template repo, plain HTTP |
 | `mycelium-agent.service` | agent unit (also embedded in `install.sh`) |
 | `mycelium-server.service` | server unit |
 | `Containerfile` | multi-arch distroless server image with the download dir |
-| `download-dir.sh` | assembles binaries, `SHA256SUMS` and `install.sh` for `/download/` |
+| `download-dir.sh` | assembles the binaries, `SHA256SUMS`, `VERSION` and the installers for `/download/` |

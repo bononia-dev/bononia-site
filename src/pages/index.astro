@@ -66,7 +66,7 @@ const docs = `${base}/docs`
 <section id="how" class="section">
   <div class="wrap">
     <p class="kicker">How it works</p>
-    <h2>One binary, three roles.</h2>
+    <h2>Three roles, one binary each.</h2>
     <p class="sub">The server hands out certificates and desired state. It stores metadata only and is never in the SSH data path: clients connect to the machines directly, and machines need no inbound connection from the server.</p>
 
     <div class="diagram reveal">
@@ -93,14 +93,14 @@ const docs = `${base}/docs`
         <g class="node server">
           <rect x="280" y="20" width="200" height="118" rx="10"/>
           <text class="nt" x="300" y="50">Server</text>
-          <text class="nc" x="300" y="72">mycelium server</text>
+          <text class="nc" x="300" y="72">mycelium-server</text>
           <text class="nd" x="300" y="98">accounts, projects, SSH CA</text>
           <text class="nd" x="300" y="116">metadata only</text>
         </g>
         <g class="node">
           <rect x="540" y="96" width="200" height="118" rx="10"/>
           <text class="nt" x="560" y="126">Machine</text>
-          <text class="nc" x="560" y="148">mycelium agent run</text>
+          <text class="nc" x="560" y="148">mycelium-agent run</text>
           <text class="nd" x="560" y="174">sshd, users, sudo,</text>
           <text class="nd" x="560" y="192">nftables, AppArmor</text>
         </g>
@@ -161,7 +161,7 @@ const docs = `${base}/docs`
 
       <article class="card reveal">
         <h3>Built for AI harnesses</h3>
-        <p><code>mycelium init</code> writes an <code>AGENTS.md</code> section, <code>mycelium skill install</code> adds a skill, and <code>mycelium caps --json</code> tells the harness what it may run. The harness never handles key material.</p>
+        <p><code>mycelium init</code> binds a folder to a project and writes an <code>AGENTS.md</code> section and skills; <code>mycelium up -- claude</code> connects and starts the harness there. The harness never handles key material.</p>
       </article>
 
       <article class="card reveal">
@@ -210,13 +210,13 @@ $ curl -fsSLk --pinnedpubkey sha256//... https://10.0.0.5:8443/download/install-
 $ mycelium project create acme-q4 --ends 2026-12-01 --scope 10.10.0.0/24
 $ mycelium join-token -p acme-q4
 # curl -fsSL https://&lt;server&gt;/install.sh | sh -s -- --url https://&lt;server&gt; --token mycj_...
-$ mycelium connect acme-q4
-$ ssh acme-q4-kali-1</noscript></pre>
+$ mycelium init acme-q4 -w acme-q4 &amp;&amp; cd acme-q4
+$ mycelium up -- claude</noscript></pre>
     </div>
 
     <div class="steps">
       <div class="reveal"><b>Server</b><span>One command on a systemd host, or the container image. A self-signed certificate works: agents and clients pin its fingerprint, and every command the server prints already carries it.</span></div>
-      <div class="reveal"><b>Machines</b><span>Kali on amd64 or arm64. The installer checks the binary against <code>SHA256SUMS</code> before it joins.</span></div>
+      <div class="reveal"><b>Machines</b><span>Kali on amd64 or arm64. The installer checks <code>mycelium-agent</code> against <code>SHA256SUMS</code> before it joins.</span></div>
       <div class="reveal"><b>Clients</b><span>Linux laptops and CI runners. The client installs without root, users or services; a one-time pairing command logs it in without typing a password.</span></div>
     </div>
   </div>

@@ -8,7 +8,7 @@ editUrl: https://github.com/mycelium-rs/mycelium/edit/main/Architecture.md
 
 ## 1. System context
 
-One Rust binary (`mycelium-rs`) in three roles. HTTPS only towards the server, SSH directly from the laptop to the machine, no relay.
+Three binaries from one Rust crate (`mycelium-rs`), one per role: `mycelium` (client), `mycelium-agent`, `mycelium-server`. HTTPS only towards the server, SSH directly from the laptop to the machine, no relay.
 
 ```mermaid
 flowchart LR
@@ -20,7 +20,7 @@ flowchart LR
     end
 
     subgraph SrvHost["Server host (podman / docker)"]
-        S["mycelium server"]
+        S["mycelium-server"]
         DB[("SQLite + encrypted CA keys")]
     end
 
@@ -52,16 +52,16 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-    C["mycelium client<br/>laptop, no root"] -- "HTTPS login, certs" --> S["mycelium server<br/>container, no root"]
-    A["mycelium agent run<br/>machine, root"] -- "HTTPS poll: desired state, heartbeat" --> S
+    C["mycelium client<br/>laptop, no root"] -- "HTTPS login, certs" --> S["mycelium-server<br/>container, no root"]
+    A["mycelium-agent run<br/>machine, root"] -- "HTTPS poll: desired state, heartbeat" --> S
     C -- "SSH direct (cert auth)" --> SD["sshd :2222 (agent)"]
     A --- SD
 ```
 
 | Role | Runs on | Needs root | Does |
 |---|---|---|---|
-| `mycelium server` | container | no | accounts, projects, SSH CA, catalog, panel, cert log |
-| `mycelium agent run` | machine (systemd) | yes | polls, own sshd, users, sudo, nftables, AppArmor, apps, heartbeat |
+| `mycelium-server` | container | no | accounts, projects, SSH CA, catalog, panel, cert log |
+| `mycelium-agent run` | machine (systemd) | yes | polls, own sshd, users, sudo, nftables, AppArmor, apps, heartbeat |
 | `mycelium` client | laptop | no | login, certs in ssh-agent, ssh_config, exec/run/sync, audit log |
 
 ## 3. Trust model: SSH CAs
@@ -203,7 +203,7 @@ flowchart LR
 ```mermaid
 flowchart TB
     subgraph Machine["Machine (enforcement: full | limited)"]
-        AG["mycelium agent (root)"]
+        AG["mycelium-agent (root)"]
         SD["own sshd :2222<br/>cert-only, PermitOpen 127.0.0.1"]
         subgraph Users["per-tester unix users"]
             U1["myc-alice"]

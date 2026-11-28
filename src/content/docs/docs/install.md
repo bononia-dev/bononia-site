@@ -11,7 +11,7 @@ curl -fsSL https://github.com/mycelium-rs/mycelium/releases/latest/download/inst
 ```
 
 `deploy/install-server.sh` downloads the release, verifies the binaries against `SHA256SUMS`,
-installs `/usr/local/bin/mycelium`, the download dir and `mycelium-server.service`, writes
+installs `/usr/local/bin/mycelium-server`, the download dir and `mycelium-server.service`, writes
 `/etc/mycelium/server.env` with the host's detected address (`https://<ip>:8443`, a
 self-signed certificate that clients pin, encrypted CA keys) and starts the server. It prints
 the panel URL, the generated admin password (it must be changed at the first login) and a
@@ -24,8 +24,9 @@ curl -fsSLk --pinnedpubkey sha256//... https://10.0.0.5:8443/download/install-cl
 
 It installs the client and logs it in as the admin with a pairing token (single use, valid
 for an hour): no address, fingerprint or password to type; the client then asks for the new
-admin password. `sudo mycelium server pair [<user>]` prints a new command at any time, and
+admin password. `sudo mycelium-server pair [<user>]` prints a new command at any time, and
 every user gets one for themselves on the panel's "Install client" page. Options:
 `--host`/`--url` (another address), `--tls proxy --url https://...` (behind a reverse proxy),
 `--version`, `--from <dir>` (the files of `make dist`, e.g. offline). Running it again upgrades
-and keeps the settings and data.
+and keeps the settings and data; `--uninstall` removes the server and keeps its data and
+settings, `--uninstall --purge` deletes them too.

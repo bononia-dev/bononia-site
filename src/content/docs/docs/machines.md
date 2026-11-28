@@ -16,18 +16,26 @@ curl -fsSL https://<server>/install.sh | sh -s -- --url https://<server> --token
 | Flag | Meaning |
 |---|---|
 | `--url URL` | server URL (required; must be `https://` unless `--insecure-dev`) |
-| `--token mycj_...` | join token (or env `MYCELIUM_JOIN_TOKEN`); required unless `--no-join` |
+| `--token mycj_...` | join token (or env `MYCELIUM_JOIN_TOKEN`); without it a joined machine is upgraded in place |
+| `--clean` | undo everything first (as `--uninstall`), then join with the token |
+| `--uninstall` | undo everything, remove the machine on the server and the agent; `--url` only needed when the agent is not installed |
+| `--keep-loot`, `--keep-apps` | with `--uninstall`/`--clean`: keep the project data or the installed apps |
+| `--no-deps` | do not install missing `openssh-server`, `sudo` and `nftables` packages (apt-get) |
 | `--fingerprint HEX` | SHA-256 of a self-signed server certificate (checked with openssl, then pinned) |
 | `--connect-host H` | where clients reach this machine (default: the address towards the server) |
 | `--version V` | install release `V` from `/download/V/` instead of the server's own version |
-| `--bin-dir DIR` | where to put `mycelium` (default `/usr/local/bin`) |
+| `--bin-dir DIR` | where to put `mycelium-agent` (default `/usr/local/bin`) |
 | `--no-join` | install only the binary |
 | `--insecure-dev` | allow `http://` and unverified TLS; development only |
 
-The installer checks the binary against `SHA256SUMS`, runs `mycelium join` (machine key in
+The installer downloads `mycelium-agent` (the machine needs neither the client nor the
+server), checks it against `SHA256SUMS` and runs `mycelium-agent join` (machine key in
 `/etc/mycelium/machine.key`, 0600; sshd host key), which enables and starts
-`mycelium-agent.service`. Admins
-fix the connect address with `mycelium machine set <machine> --connect-host <host>`.
+`mycelium-agent.service`. `sudo mycelium-agent status` (or just `sudo mycelium-agent`) shows
+whether the machine reaches the server, whether its key is accepted, its project and what it
+applied. Admins fix the connect address with
+`mycelium machine set <machine> --connect-host <host>`. See
+[Iterate on a machine](../quick-start/#iterate-on-a-machine) for upgrades and uninstalling.
 
 ### Capabilities
 
@@ -61,7 +69,7 @@ Archiving a project (`mycelium project archive`) writes the setup document
 sudoers, sshd, nftables, the profile, apps (unless `--keep-apps`), loot (unless `--keep-loot`)
 and themselves. The archive is refused while a machine reports loot that `mycelium sync` has
 not copied since it changed (`--force` deletes it anyway). Test the agent without changing a
-machine with `mycelium agent run --dry-run`.
+machine with `mycelium-agent run --dry-run`.
 
 The `ENFORCEMENT` column of `mycelium machines` (and the panel) is `limited` when AppArmor is
 inactive or when the project lets testers bypass the egress scope (sudo entries, `net_admin`

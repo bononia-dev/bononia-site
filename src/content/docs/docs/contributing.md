@@ -12,10 +12,26 @@ The toolchain is pinned in `rust-toolchain.toml` (rustup installs it on first us
 Go and the Go reference checkout at `../mycelium` for the interop tests (TESTS.md), and
 `cargo-zigbuild` for `make cross`/`make dist`.
 
+## Requirements first
+
+The requirements in `req/` (sphinx-needs) are the single source of truth: system requirements,
+software requirements and detailed design, verified by system, integration and unit tests.
+A behaviour change starts there:
+
+1. Edit the requirements top-down (`SYS_` → `SWR_` → `DD_`) and the test elements below them.
+2. `make req-check`: consistency, code references, test tracing, and what changed.
+3. Implement until the code does what the changed elements say.
+4. Make the tests match their elements, then `make req-verify` runs the impacted tests.
+5. Update `CHANGELOG.md`, `ROADMAP.md` and the README sections the site is built from.
+
+`make req` builds the HTML with traceability tables and graphs (needs Graphviz);
+`req/method.rst` explains levels, links and checks.
+
 ## Before you open a pull request
 
 ```sh
 make fmt-check lint test   # formatting, clippy -D warnings, all tests
+make req-check             # requirements: consistency, code references, test tracing
 make smoke                 # the release binary end to end, for behaviour changes
 cargo deny check           # advisories, licenses, sources (cargo install cargo-deny)
 ```

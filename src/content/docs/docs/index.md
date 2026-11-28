@@ -8,10 +8,10 @@ editUrl: https://github.com/mycelium-rs/mycelium/edit/main/README.md
 mycelium gives testers and their AI harnesses scoped SSH access to pentest machines (VMs,
 hosts, Pis with USB gear), per project, and removes everything again when the project ends.
 
-- **Server** (`mycelium server`): accounts and roles (admin, tester, viewer), projects with a
+- **Server** (`mycelium-server`): accounts and roles (admin, tester, viewer), projects with a
   time window and policy, an SSH certificate authority, the template catalog, REST API
   (`/api/v1`) and panel. It stores metadata only and is never in the SSH data path.
-- **Machine** (`mycelium agent run`, root): polls the server over HTTPS and applies the desired
+- **Machine** (`mycelium-agent`, root): polls the server over HTTPS and applies the desired
   state: a separate certificate-only sshd (port 2222), one unix user per tester
   (`myc-<username>`), sudo allowlists, the nftables table `inet mycelium` (project scope), the
   AppArmor session profile with the machine's execute allowlist, and apps. It reports status,
@@ -21,5 +21,8 @@ hosts, Pis with USB gear), per project, and removes everything again when the pr
   `~/.ssh/mycelium/config`, so `ssh`, `scp` and harnesses just work. `mycelium exec` logs every
   command to the workspace's `.mycelium/audit.jsonl`.
 
-One binary covers all three roles. Machines need no inbound connection from the server; clients
-connect to the machines directly.
+Each role has its own binary: `mycelium` (client, for testers and admins), `mycelium-agent`
+(machines) and `mycelium-server`. They are built from one crate with a cargo feature each, so a
+machine carries no server or client code. The server hands out the binaries of its own build
+(`/install.sh`, `/download/`), so machines and clients always run the server's version.
+Machines need no inbound connection from the server; clients connect to the machines directly.

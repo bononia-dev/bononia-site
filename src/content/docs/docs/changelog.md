@@ -16,22 +16,43 @@ mycelium 2: scoped SSH access per project instead of tunneled jobs. Not wire-com
 
 ### Added
 
+- Uninstall and upgrade for iterating on test setups: `mycelium-agent uninstall` (stops the
+  agent, removes the machine on the server, undoes everything in `state.json`, deletes the
+  config, unit and binary; `--keep-loot`, `--keep-apps`, `--keep-binary`, `--keep-machine`;
+  works without the server), `mycelium-agent status` (joined, server reachable, key accepted,
+  project, applied state, unit; also `mycelium-agent` without arguments), `mycelium uninstall`
+  (stops `connect`, revokes the stored logins, deletes `~/.config/mycelium`,
+  `~/.ssh/mycelium` with its `Include` lines, and the binary). `install.sh` upgrades a joined
+  machine in place when run without `--token` and has `--clean` (uninstall, then join) and
+  `--uninstall`; `install-client.sh --uninstall`; `install-server.sh --uninstall [--purge]`.
+- Agent API: `POST /api/v1/agent/leave` removes the machine on behalf of its agent (audit
+  `machine.leave`), so a locally uninstalled machine does not stay listed; additive, older
+  agents never call it.
+
 - Development server: `deploy/compose.dev.yaml` (Debian 13 runtime image
   `deploy/Containerfile.dev`) runs a debug build for the host's architecture from
   `target/dev` (`scripts/dev-prepare.sh`) with a local template repo checkout; VS Code launch
-  configuration and tasks in `.vscode/`.
+  configuration and tasks in `.vscode/`. It is published on `MYCELIUM_HOST` only (default
+  `127.0.0.1`, reachable from the host alone; e.g. `192.168.124.1` for libvirt VMs).
+  `MYCELIUM_DEV_ARCHES` (e.g. `amd64 arm64`, environment or `deploy/.env`) also serves static
+  musl builds for other architectures (cargo-zigbuild), e.g. for Raspberry Pis.
+- `install.sh` and `install-client.sh` check `SHA256SUMS` before downloading and name the
+  architectures the server offers when it has no build for the machine's, instead of failing
+  with a 404.
 - Apps can clean up after themselves: the agent runs `uninstall.sh` in the app directory
   (`MYCELIUM_APP_DIR`, written by the template's install script) as root before it purges the
   app's packages, on uninstall and on machine removal. A hook that is not a regular file owned
   by the agent's user, or that others can write, is not run and reported as an apply error.
-- `mycelium server --allow-local-repos` (`MYCELIUM_ALLOW_LOCAL_REPOS`): template repos at
+- `mycelium-server --allow-local-repos` (`MYCELIUM_ALLOW_LOCAL_REPOS`): template repos at
   local paths and `file://` URLs on the server host, for developing templates.
-- Template `community/mitmrouter` 1.1.0: installs mitmproxy, hostapd and dnsmasq and the
+- Template `community/mitmrouter` 1.2.0: installs
+  [nmatt0/mitmrouter](https://github.com/nmatt0/mitmrouter) from its GitHub repo at a pinned
+  commit and mitmproxy, hostapd and dnsmasq from the distribution, plus the
   `mitmrouter up|down|status` command (WiFi access point and/or wired port on the bridge
-  `mitm0`, NAT, redirect to mitmproxy in transparent mode, flows and DNS log as outputs);
-  testers run it through a sudo entry.
+  `mitm0`, NAT, redirect to mitmproxy in transparent mode, flows as outputs); testers run it
+  through a sudo entry.
 - SSH certificate authority on the server (host, admin, tester keys in `<data-dir>/ca`,
-  optionally encrypted with `MYCELIUM_CA_PASSPHRASE`; `mycelium server ca show|rotate|retire`).
+  optionally encrypted with `MYCELIUM_CA_PASSPHRASE`; `mycelium-server ca show|rotate|retire`).
   `POST /certs` issues tester certificates (principal `myc-<username>`, 8 h, capped at the
   project end, only while the project is active) and admin certificates (1 h). Every
   issuance is logged (`GET /audit`, `GET /projects/{slug}/audit`, `/projects/{slug}/certs`).
@@ -44,7 +65,7 @@ mycelium 2: scoped SSH access per project instead of tunneled jobs. Not wire-com
   separate certificate-only sshd on port 2222, manages tester users, sudoers, the nftables
   table `inet mycelium` (with a server reachability check that reverts the rules), the
   AppArmor session profile, apps (apt packages, install scripts, file capabilities, udev
-  rules), and undoes all of it on removal (`state.json`). `mycelium agent run --dry-run`.
+  rules), and undoes all of it on removal (`state.json`). `mycelium-agent run --dry-run`.
 - Capability registry per machine (`GET/POST /machines/{id}/capabilities`, `/remove`,
   `/suggestions`, `/discovery`, `/discovery/scan`, `/capability-presets`): sources baseline,
   app, manual and learned; AppArmor exec denials become suggestions; `mycelium caps`.
@@ -56,7 +77,7 @@ mycelium 2: scoped SSH access per project instead of tunneled jobs. Not wire-com
   `.mycelium/audit.jsonl`. Admin commands `project`, `machine`, `join-token`, `user`, `audit`.
 - TLS fingerprint pinning for self-signed servers (`--fingerprint` for `install.sh`, `join`,
   `login`); the server logs the fingerprint and puts it into install commands.
-- `mycelium server --heartbeat-interval` (default 30 s; offline after three missed).
+- `mycelium-server --heartbeat-interval` (default 30 s; offline after three missed).
 - Capability presets in template repos (`presets/<name>.yaml`: description, packages, paths),
   offered as `<repo>/<name>` next to the built-in `baseline` (pro repos only when licensed).
 - `GET /machines/{id}/capabilities/view` and `mycelium caps <machine> --json`: the machine as
@@ -136,10 +157,10 @@ mycelium 2: scoped SSH access per project instead of tunneled jobs. Not wire-com
 - CI on every push and pull request (fmt, clippy, tests, smoke, `cargo deny`, shellcheck),
   Dependabot updates, `LICENSE`, `SECURITY.md`, `CONTRIBUTING.md`, `rust-toolchain.toml`.
 
-- `mycelium server init` writes `/etc/mycelium/server.env` (public URL, TLS mode `proxy`,
+- `mycelium-server init` writes `/etc/mycelium/server.env` (public URL, TLS mode `proxy`,
   `self-signed`, `cert` or `dev`, optional generated `MYCELIUM_CA_PASSPHRASE`), asking for
   missing values on a terminal; `deploy/server.env.example` documents the file.
-- `mycelium server --tls-self-signed` (`MYCELIUM_TLS_SELF_SIGNED`): the server creates a
+- `mycelium-server --tls-self-signed` (`MYCELIUM_TLS_SELF_SIGNED`): the server creates a
   certificate in `<data-dir>/tls` on first start and keeps it, so pinned clients keep working.
 - The server prints a start banner: panel URL, the `mycelium login` command (with
   `--fingerprint` for a pinned certificate), where the admin password is, the client install
@@ -147,16 +168,45 @@ mycelium 2: scoped SSH access per project instead of tunneled jobs. Not wire-com
   `--insecure-dev`, an unencrypted CA and a placeholder `--public-url` (`example.org`).
 - The generated first admin password is also written to `<data-dir>/initial-admin-password`
   (0600); the server removes the file when that password is changed.
-- Generated passwords (first admin, `mycelium server reset-admin` without a password) must be
+- Generated passwords (first admin, `mycelium-server reset-admin` without a password) must be
   changed at the first login: until then the server refuses every request except reading the
   own account, the password change and login/logout with 403 `password_change_required`
   (`User.mustChangePassword`, migration `0009`). The panel shows a "Choose your password"
   page, `mycelium login` asks for a new password on a terminal.
-- Pairing: `POST /pairing-tokens` and `mycelium server pair [<user>]` (offline, on the server
+- Pairing: `POST /pairing-tokens` and `mycelium-server pair [<user>]` (offline, on the server
   host) create a one-time token (`mycp_...`, valid for an hour) and the command that installs
   the client and logs it in with it; `POST /auth/pair` exchanges the token for an API token
   (rate-limited per IP, audit actions `user.pairing_token`, `user.pair`). `mycelium login
   --pair <token>` and `install-client.sh --pair <token>`.
+- `install.sh` installs the packages the agent needs when they are missing (`openssh-server`,
+  `sudo`, `nftables`, with apt-get; `--no-deps` skips it), so minimal images such as the Kali
+  container join without `visudo`/`sshd` apply errors.
+- `mycelium status` (and `mycelium` without arguments on a terminal) shows the server, your
+  login, your projects with their machines and whether `connect` runs, and prints the one next
+  command: log in, change the generated password, create a project, add yourself as a member,
+  create a join token, set a machine's connect address, `connect`, `ssh <alias>`. It warns when
+  the client is older than the server.
+- Failed commands explain the stored login: a rejected token ("the server was reset, or the
+  token was revoked or expired" + the login command), a server that does not answer (which
+  config file the address comes from), and running client commands on a joined machine whose
+  agent uses another server. `connect` tells admins who are not a tester of the project how to
+  add themselves or use `--admin`.
+- Interactive shell: `mycelium` without arguments on a terminal shows a header (server, login,
+  project with its machines, whether `connect` runs, the next step) and a prompt for the normal
+  commands with Tab completion of commands, options and the server's projects, machines, users
+  and templates, command highlighting, the next step as a hint, `help` for your role and a
+  history in `~/.config/mycelium/history` that skips lines with tokens. Ctrl-C cancels only the
+  running command. New dependency: `reedline` (MIT).
+- CLI: commands ask for a missing project, machine, user or template on a terminal and offer a
+  list from the server (`machine set/assign/rm/install/uninstall/denials`, `project show/update/
+  member/archive/export/certs/service`, `project create`, `user create`, `caps`, `sync`,
+  `forward`, `connect`); without a terminal a missing argument is still an error. Machines are
+  matched by name, ssh alias, id, name ignoring case or a unique prefix.
+- `mycelium use [<project>]` (`--clear`): the default project; with a single project it is used
+  automatically.
+- `mycelium ssh [<machine>] [-- <command>]` starts `mycelium connect` in the background (own
+  process group, log `<socket dir>/connect.log`) when it is not running for the machine's
+  project, then runs ssh; `mycelium disconnect` stops it. `status` suggests `mycelium ssh`.
 - `deploy/install-server.sh`: installs and starts the server with one command
   (`curl -fsSL .../releases/latest/download/install-server.sh | sudo sh`) on a systemd host:
   verified release binaries, download dir, unit, `server init` with the detected address and
@@ -173,7 +223,7 @@ mycelium 2: scoped SSH access per project instead of tunneled jobs. Not wire-com
   destructive actions, table filters, resource meters, a light/dark theme switch, a
   navigation drawer on small screens, and API tokens on their own page.
 - `mycelium passwd` (your own password), `mycelium user set-password <user>` and
-  `mycelium server reset-admin [<user>]` (offline, in the database; for a lost admin password).
+  `mycelium-server reset-admin [<user>]` (offline, in the database; for a lost admin password).
 - `mycelium login` checks the server before asking for credentials and explains failures
   (unreachable, a proxy answering while the server is down, http/https mismatch, an expired
   or wrong-name certificate, fingerprint mismatch). A certificate from an unknown issuer
@@ -186,8 +236,47 @@ mycelium 2: scoped SSH access per project instead of tunneled jobs. Not wire-com
   `--clear <field>` and `--inbound-drop=false`.
 - `deploy/compose.lan.yaml`: the hardened server container with a self-signed certificate on
   a LAN address (`MYCELIUM_HOST`, port 8443), no reverse proxy; for development setups.
+- Project workspaces: `mycelium init [<project>] [-w <dir>]` binds a directory to a project
+  (`.mycelium/workspace.yaml`: project, server, skills directories, harness command; no
+  secrets; the directory is created when missing) and writes the `AGENTS.md` section and the
+  skills in one go (`--harness`, `--dir`, saved for later runs). Commands run anywhere below a
+  workspace use its project (after `--project`/`MYCELIUM_PROJECT`, before `mycelium use`) and
+  keep the audit log, loot, outputs and runs in its root (`-w` defaults to
+  `MYCELIUM_WORKSPACE`, then the enclosing workspace, then the current directory). The login
+  is the workspace's saved profile; a workspace bound to another server is ignored with a
+  warning, and `init`/`up` refuse it (`mycelium init <project> -w <dir>` rebinds it).
+  `status` shows it.
+- `mycelium up [-- <harness command>]`: refreshes `AGENTS.md` and the skills, starts
+  `mycelium connect` in the background for the workspace's project (restarting one for another
+  project or a changed machine list), lists the machines and runs the harness in the workspace
+  with `MYCELIUM_SOURCE=harness`, `MYCELIUM_PROJECT`, `MYCELIUM_WORKSPACE` and
+  `MYCELIUM_HARNESS` set; the command is saved for the next `mycelium up`, which inside a
+  harness only reconnects (`--no-launch`, `--no-refresh`). A harness command from the
+  workspace file only starts once you approved it for that workspace (typed after `--`, or
+  confirmed on a terminal; recorded in `~/.config/mycelium/harness-approvals.yaml`), so a
+  cloned repository cannot choose what runs with your login.
+- `POST /users/{userId}/pairing-tokens` (admins, audited as `user.pairing_token` with the
+  username), `mycelium user pair <user> [-p <project>]`, `mycelium project member ... --pair`
+  and `mycelium user create <user> --pair [-p <project>]`: a one-time command that installs
+  the client logged in as the tester with the project selected, without a password, followed
+  by the workspace commands. `user create --pair` checks first that the server has the route,
+  so an older server leaves no account without a known password.
 
 ### Fixed
+- Web UI: the Copy buttons (install commands, tokens) did nothing when the UI is served
+  without a secure context (plain HTTP): they now fall back to `execCommand('copy')` inside
+  the open dialog.
+- Web UI: the project slug in "New project" is derived from the name (read-only) instead of
+  being typed by hand.
+- Testers could not log in to machines: `/etc/mycelium` was created with mode 0750, and sshd
+  reads `/etc/mycelium/authorized_keys/<user>` as the logging-in user, so it found no trusted
+  CA ("Permission denied (publickey)"); `/var/lib/mycelium` (project and app dirs) had the same
+  problem. Both are now 0751 (traversable, not listable; the secrets inside stay 0600), and the
+  agent repairs the mode of machines that joined before.
+- An agent applies the desired state once after every start, so an upgraded agent repairs what
+  an older version left behind even when the server's desired state did not change.
+- `mycelium login` ends with the same next step as `mycelium status` (it suggested
+  `connect` for projects without machines).
 
 - A removed machine keeps the archive's "keep apps" choice even if the archived project is
   deleted before the machine checks in (migration `0005`).
@@ -224,6 +313,19 @@ mycelium 2: scoped SSH access per project instead of tunneled jobs. Not wire-com
 
 ### Changed
 
+- Three binaries instead of one: `mycelium` (client and admin commands), `mycelium-agent`
+  (`join`, `run`, `status`, `uninstall`) and `mycelium-server` (the former `mycelium server`
+  with `ca`, `init`, `reset-admin`, `pair`). They are built from `crates/cli` with one cargo
+  feature each (`client`, `agent`, `server`), so machines carry no server or client code
+  (agent 14 MB, client 20 MB, server 37 MB instead of 44 MB each). `install.sh` installs
+  `mycelium-agent`, the unit runs `mycelium-agent run`, the image's entrypoint is
+  `mycelium-server`, and releases and the download dir carry
+  `mycelium{,-agent,-server}-linux-{amd64,arm64}`. The installers migrate machines and
+  servers installed with the single binary.
+- The download dir has a `VERSION` file (`deploy/download-dir.sh`, needs `MYCELIUM_VERSION`),
+  and `mycelium-server` refuses to start with a download dir of another version, so machines
+  and clients always get the server's own build.
+
 - Only certificates that do not verify against the system roots are pinned: a `--tls-cert`
   from a public CA no longer puts `--fingerprint` and `curl -k` into install commands (the
   pin would break at the next renewal). Install commands for pinned servers add
@@ -235,7 +337,7 @@ mycelium 2: scoped SSH access per project instead of tunneled jobs. Not wire-com
 
 - The agent runs as root (`deploy/mycelium-agent.service`); `install.sh` no longer creates a
   `mycelium` user or takes `--groups`.
-- `mycelium join` enables and starts `mycelium-agent.service` (restarting it on a re-join so
+- `mycelium-agent join` enables and starts `mycelium-agent.service` (restarting it on a re-join so
   the new machine key is used) and prints the machine name and the next admin steps
   (`mycelium machines -p <project>`, `mycelium caps <machine>`). If the unit does not start,
   join still succeeds and prints a warning. `install.sh` no longer restarts an agent that join
@@ -246,6 +348,15 @@ mycelium 2: scoped SSH access per project instead of tunneled jobs. Not wire-com
 - `mycelium user create` asks for the password twice instead of asking for the username again.
 - `install-client.sh` keeps `--insecure-dev`, `--fingerprint` and `--project` in the login
   command it suggests.
+- `mycelium init` writes the skills too and refreshes the `AGENTS.md` section when run again
+  in a workspace (`--refresh` is only needed for a section in a directory that is not a
+  workspace yet); a project without machines or web services gets a placeholder section
+  instead of an error. The generated `AGENTS.md` section and the mycelium skill point the
+  harness to `mycelium up --no-launch` instead of asking for `mycelium connect` in another
+  terminal.
+- `project member` and `install-client.sh --project` end with the workspace commands
+  (`mycelium init <project>`, `mycelium up -- claude`) instead of `mycelium connect`;
+  `status` suggests `mycelium init` outside a workspace and `mycelium up` inside one.
 
 - Project links (Cargo metadata, systemd units) point to `github.com/mycelium-rs/mycelium`.
 - The server refuses to open a database whose schema is newer than the binary knows (a

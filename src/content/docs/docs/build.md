@@ -7,8 +7,8 @@ editUrl: https://github.com/mycelium-rs/mycelium/edit/main/README.md
 ## Build
 
 ```sh
-make fmt-check lint test build   # bin/mycelium (release)
-make dist                        # static dist/mycelium-linux-{amd64,arm64} + dist/download/
+make fmt-check lint test build   # bin/mycelium, bin/mycelium-agent, bin/mycelium-server (release)
+make dist                        # static dist/<binary>-linux-{amd64,arm64} + dist/download/
 make image                       # multi-arch server image (podman)
 ```
 
@@ -22,8 +22,9 @@ Needs Rust 1.98 (`~/.cargo/bin`), a C compiler and cmake (bundled SQLite, aws-lc
 Every `MAJOR.MINOR.PATCH` tag (e.g. `1.4.2`, no `v` prefix) runs `.github/workflows/release.yml`:
 it checks formatting, lints and tests, builds the static binaries with `make dist`, pushes the
 multi-arch image `ghcr.io/mycelium-rs/mycelium` (`X.Y.Z`, `X.Y`, `X` from 1.0 on, `latest`) built
-from exactly those binaries, and creates a GitHub release with the binaries, `SHA256SUMS` and
-the installers attached. The release notes are the tag's section of [`CHANGELOG.md`](https://github.com/mycelium-rs/mycelium/blob/main/CHANGELOG.md)
+from exactly those binaries, and creates a GitHub release with the binaries (`mycelium`,
+`mycelium-agent`, `mycelium-server` for linux-amd64 and linux-arm64), `SHA256SUMS`, `VERSION`
+and the installers attached. The release notes are the tag's section of [`CHANGELOG.md`](https://github.com/mycelium-rs/mycelium/blob/main/CHANGELOG.md)
 ([Keep a Changelog](https://keepachangelog.com/en/1.1.0/)); the workflow fails without one.
 
 ```sh

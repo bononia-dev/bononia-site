@@ -56,6 +56,41 @@ function split(text) {
   return parts
 }
 
+function slug(heading) {
+  return heading
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}\s_-]/gu, '')
+    .trim()
+    .replace(/\s/g, '-')
+}
+
+function anchors(text) {
+  const found = new Set()
+  let fence = null
+  for (const line of text.split('\n')) {
+    const mark = line.match(/^\s*(```+|~~~+)/)
+    if (mark) {
+      if (!fence) fence = mark[1]
+      else if (mark[1].startsWith(fence)) fence = null
+    }
+    const h = !fence && line.match(/^#{1,6} (.+)$/)
+    if (h) found.add(slug(h[1].trim()))
+  }
+  return found
+}
+
+// Anchors of a README section that landed on another page link to that page.
+function crossPage(page, text, owners) {
+  const own = anchors(text)
+  return text.replace(/(\]\()#([^)\s]+)(\))/g, (all, open, anchor, close) => {
+    const owner = owners.get(anchor)
+    if (own.has(anchor) || !owner || owner === page.slug) return all
+    const up = page.slug === 'index' ? './' : '../'
+    const target = owner === 'index' ? up : `${up}${owner}/`
+    return `${open}${target}#${anchor}${close}`
+  })
+}
+
 function links(text) {
   return text.replace(/(\]\()([^)\s]+)(\))/g, (all, open, target, close) => {
     if (/^([a-z][a-z0-9+.-]*:|#|\/)/i.test(target)) return all
@@ -78,8 +113,15 @@ function body(page, text) {
 }
 
 await mkdir(out, { recursive: true })
+const bodies = new Map()
+for (const page of pages) bodies.set(page, body(page, await readFile(join(source, page.file), 'utf8')))
 for (const page of pages) {
-  const text = await readFile(join(source, page.file), 'utf8')
+  const owners = new Map()
+  for (const [other, text] of bodies) {
+    if (other.file !== page.file) continue
+    for (const anchor of anchors(text)) if (!owners.has(anchor)) owners.set(anchor, other.slug)
+  }
+  const text = crossPage(page, links(bodies.get(page)), owners)
   const front = [
     '---',
     `title: ${JSON.stringify(page.title)}`,
@@ -91,6 +133,6 @@ for (const page of pages) {
     '',
   ].join('\n')
   const file = join(out, `${page.slug}.md`)
-  await writeFile(file, front + links(body(page, text)).trim() + '\n')
+  await writeFile(file, front + text.trim() + '\n')
   console.log(`${page.file} -> src/content/docs/docs/${page.slug}.md`)
 }

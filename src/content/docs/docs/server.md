@@ -19,9 +19,10 @@ or `MYCELIUM_PUBLIC_URL=https://mycelium.example.org podman compose -f deploy/co
 `distroless/static` (no shell or package manager), runs as uid 65532 with a read-only root
 filesystem and keeps its SQLite database in the `/var/lib/mycelium-server` volume. `/tmp` must
 be a writable tmpfs (catalog git sync). Base images are pinned by digest in
-`deploy/Containerfile`; health probe: `GET /api/v1/health`. The image contains the static
-linux-amd64 and linux-arm64 binaries, `SHA256SUMS`, `install.sh` and `install-client.sh` in
-`/usr/share/mycelium/download`, so the server serves the installers itself. Put a
+`deploy/Containerfile`; health probe: `GET /api/v1/health`. The image runs `mycelium-server`
+and contains the static linux-amd64 and linux-arm64 binaries of the same build, `SHA256SUMS`,
+`VERSION`, `install.sh` and `install-client.sh` in `/usr/share/mycelium/download`, so the
+server serves the installers itself. Put a
 TLS-terminating reverse proxy in front of it. TLS is required, except in development with
 `--insecure-dev`.
 
@@ -29,13 +30,14 @@ TLS-terminating reverse proxy in front of it. TLS is required, except in develop
 
 ```sh
 make build
-sudo install -m 0755 bin/mycelium /usr/local/bin/mycelium
-make dist && sudo mkdir -p /usr/share/mycelium && sudo cp -rT dist/download /usr/share/mycelium/download
+make dist      # the download dir must have the server's version (dist/download/VERSION)
+sudo install -m 0755 dist/download/mycelium-server-linux-amd64 /usr/local/bin/mycelium-server
+sudo mkdir -p /usr/share/mycelium && sudo cp -rT dist/download /usr/share/mycelium/download
 sudo install -m 0644 deploy/mycelium-server.service /etc/systemd/system/
-sudo mycelium server init            # asks for the public URL and the TLS mode, writes /etc/mycelium/server.env
+sudo mycelium-server init            # asks for the public URL and the TLS mode, writes /etc/mycelium/server.env
 sudo systemctl daemon-reload && sudo systemctl enable --now mycelium-server
 sudo journalctl -u mycelium-server -n 20     # the login command and the admin password
-sudo mycelium server pair                    # a one-time command that sets up your workstation
+sudo mycelium-server pair                    # a one-time command that sets up your workstation
 ```
 
 `server init` offers four TLS modes: `proxy` (a reverse proxy terminates TLS and forwards to
@@ -56,7 +58,7 @@ until then (`mycelium passwd`). `--admin-password` (`MYCELIUM_ADMIN_PASSWORD`, w
 changed.
 
 Pairing: `POST /api/v1/pairing-tokens` (the panel's "Install client" page) or
-`sudo mycelium server pair [<user>]` on the server host creates a one-time token (`mycp_...`,
+`sudo mycelium-server pair [<user>]` on the server host creates a one-time token (`mycp_...`,
 valid for an hour) and the command that installs the client and logs it in with it
 (`mycelium login <url> --pair <token>`, `POST /api/v1/auth/pair`). The command carries the
 server's address and certificate fingerprint; anyone who has it can act as the user until it is
@@ -67,18 +69,18 @@ password must be changed at the next login):
 
 ```sh
 sudo systemctl stop mycelium-server
-sudo mycelium server --data-dir /var/lib/private/mycelium-server reset-admin          # systemd
+sudo mycelium-server --data-dir /var/lib/private/mycelium-server reset-admin   # systemd
 sudo systemctl start mycelium-server
 
 podman stop mycelium
-podman run --rm -v mycelium-data:/var/lib/mycelium-server mycelium server reset-admin  # container
+podman run --rm -v mycelium-data:/var/lib/mycelium-server mycelium reset-admin  # container
 podman start mycelium
 ```
 
 The SSH CA keys (host, admin, tester) are created in `<data-dir>/ca/` on first start; set
 `MYCELIUM_CA_PASSPHRASE` (a container secret) to keep them encrypted. Rotate a key with
-`mycelium server ca rotate <kind>` (agents trust old and new key after their next poll) and
-`mycelium server ca retire <kind>` once the old certificates expired.
+`mycelium-server ca rotate <kind>` (agents trust old and new key after their next poll) and
+`mycelium-server ca retire <kind>` once the old certificates expired.
 
 With `--tls-self-signed`, or a `--tls-cert` that does not verify against the system's root
 certificates for the `--public-url` host, the server prints the certificate's SHA-256
