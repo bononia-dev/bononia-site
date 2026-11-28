@@ -11,7 +11,7 @@ export default defineConfig({
     mermaid({ theme: 'dark', autoTheme: true }),
     starlight({
       title: 'bononia',
-      description: 'Scoped SSH access to pentest machines for testers and their AI harnesses, per project.',
+      description: 'Scoped SSH access to lab machines – development, testing, CI, pentests – for people and their AI harnesses, per project.',
       logo: { src: './src/assets/logo.svg' },
       favicon: '/favicon.svg',
       social: [{ icon: 'github', label: 'GitHub', href: repo }],

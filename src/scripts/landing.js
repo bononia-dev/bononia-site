@@ -454,8 +454,8 @@
       ],
       tester: [
         ['$', 'curl -fsSL https://<server>/download/install-client.sh | sh -s -- --url https://<server> --project acme-q4 --pair bonp_...', 'installs and logs in, no password'],
-        ['$', 'bononia ssh kali-1', 'starts connect in the background, opens a shell'],
-        ['$', 'scp acme-q4-kali-1:scan.xml .', 'scp, rsync and friends just work'],
+        ['$', 'bononia ssh lab-1', 'starts connect in the background, opens a shell'],
+        ['$', 'scp acme-q4-lab-1:results.xml .', 'scp, rsync and friends just work'],
       ],
       harness: [
         ['$', 'bononia init acme-q4 -w acme-q4 && cd acme-q4', 'workspace: AGENTS.md section and skills'],
@@ -463,9 +463,9 @@
         ['', '', 'the harness runs bononia exec, run, sync and forward; all logged in .bononia/audit.jsonl'],
       ],
       archive: [
-        ['$', 'bononia sync acme-q4-kali-1', 'copy loot into the workspace first'],
+        ['$', 'bononia sync acme-q4-lab-1', 'copy results into the workspace first'],
         ['$', 'bononia project archive acme-q4', 'writes the setup document'],
-        ['', '', 'agents delete users, sudoers, sshd, nftables, the profile, apps, loot'],
+        ['', '', 'agents delete users, sudoers, sshd, nftables, the profile, apps, results'],
         ['', '', 'and then themselves'],
       ],
     }

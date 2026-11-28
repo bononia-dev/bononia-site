@@ -1,30 +1,43 @@
 :root {
-  --sl-color-accent-low: #12301f;
-  --sl-color-accent: #3fa372;
-  --sl-color-accent-high: #a5f0c6;
-  --sl-color-white: #e7ece9;
-  --sl-color-gray-1: #d5ddd9;
-  --sl-color-gray-2: #b9c4bf;
-  --sl-color-gray-3: #93a09a;
-  --sl-color-gray-4: #55625c;
-  --sl-color-gray-5: #222b27;
-  --sl-color-gray-6: #131917;
-  --sl-color-black: #0b0e0d;
+  --sl-color-accent-low: #4a2520;
+  --sl-color-accent: #d9776b;
+  --sl-color-accent-high: #f8c9bf;
+  --sl-color-white: #fbeee9;
+  --sl-color-gray-1: #f0ddd7;
+  --sl-color-gray-2: #d6bbb3;
+  --sl-color-gray-3: #ab8d85;
+  --sl-color-gray-4: #6e534d;
+  --sl-color-gray-5: #4a3530;
+  --sl-color-gray-6: #33221f;
+  --sl-color-black: #261916;
+  --sl-font-serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
 }
 
 :root[data-theme='light'] {
-  --sl-color-accent-low: #cdeedb;
-  --sl-color-accent: #2f6f4f;
-  --sl-color-accent-high: #17402b;
-  --sl-color-white: #15171a;
-  --sl-color-gray-1: #1d1f21;
-  --sl-color-gray-2: #34383d;
-  --sl-color-gray-3: #666b70;
-  --sl-color-gray-4: #9aa0a6;
-  --sl-color-gray-5: #d9dbdd;
-  --sl-color-gray-6: #eef0f1;
-  --sl-color-gray-7: #f7f7f5;
-  --sl-color-black: #ffffff;
+  --sl-color-accent-low: #f8dcd5;
+  --sl-color-accent: #c4594d;
+  --sl-color-accent-high: #8f3a31;
+  --sl-color-white: #3d2723;
+  --sl-color-gray-1: #4a322d;
+  --sl-color-gray-2: #5e443e;
+  --sl-color-gray-3: #84655d;
+  --sl-color-gray-4: #b39a92;
+  --sl-color-gray-5: #ecd3c8;
+  --sl-color-gray-6: #f6e4dc;
+  --sl-color-gray-7: #fbf1ec;
+  --sl-color-black: #fffaf7;
+}
+
+.site-title {
+  font-family: var(--sl-font-serif);
+  font-weight: 600;
+}
+
+.sl-markdown-content :is(h1, h2, h3),
+h1#_top {
+  font-family: var(--sl-font-serif);
+  font-weight: 600;
+  letter-spacing: -0.01em;
 }
 
 .sl-markdown-content .mermaid {

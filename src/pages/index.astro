@@ -10,11 +10,11 @@ const docs = `${base}/docs`
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>bononia – scoped SSH access for pentest labs</title>
-<meta name="description" content="bononia gives testers and their AI harnesses scoped SSH access to pentest machines, per project, and removes everything again when the project ends.">
+<title>bononia – scoped SSH access to lab machines</title>
+<meta name="description" content="bononia gives people and their AI harnesses scoped SSH access to lab machines – for development, testing, CI or pentests – per project, and removes everything again when the project ends.">
 <meta name="theme-color" content="#fbf1ec">
-<meta property="og:title" content="bononia – scoped SSH access for pentest labs">
-<meta property="og:description" content="Short-lived SSH certificates, egress scope and an execute allowlist for testers and their AI harnesses. Removed when the project ends.">
+<meta property="og:title" content="bononia – scoped SSH access to lab machines">
+<meta property="og:description" content="Short-lived SSH certificates, egress scope and an execute allowlist for people and their AI harnesses. Removed when the project ends.">
 <meta property="og:type" content="website">
 <link rel="icon" href={`${base}/favicon.svg`} type="image/svg+xml">
 <script is:inline>document.documentElement.classList.add('js')</script>
@@ -47,8 +47,8 @@ const docs = `${base}/docs`
   <p class="torri-note" aria-hidden="true">Bologna once had about a hundred towers. Click the sky to raise another · <span id="torri-count">0</span> standing</p>
   <div class="hero-inner">
     <p class="eyebrow"><span class="dot"></span>v0.1.0 · Rust · Apache-2.0</p>
-    <h1>Scoped SSH for pentest labs.<br><em>Gone when the project ends.</em></h1>
-    <p class="lede">bononia gives testers and their AI harnesses SSH access to pentest machines – VMs, hosts, Pis with USB gear – per project. When the project is archived, it removes everything it added.</p>
+    <h1>Scoped SSH for every lab.<br><em>Gone when the project ends.</em></h1>
+    <p class="lede">bononia gives developers, testers and their AI harnesses SSH access to lab machines – VMs, hosts, Pis with USB gear – per project. Use it for development, testing, CI or pentests. When the project is archived, it removes everything it added.</p>
     <div class="cta">
       <a class="btn primary" href={`${docs}/install/`}>Install a server</a>
       <a class="btn" href={`${docs}/quick-start/`}>Quick start</a>
@@ -87,7 +87,7 @@ const docs = `${base}/docs`
           <rect x="20" y="96" width="200" height="118" rx="10"/>
           <text class="nt" x="40" y="126">Client</text>
           <text class="nc" x="40" y="148">bononia connect | exec</text>
-          <text class="nd" x="40" y="174">tester's laptop, no root</text>
+          <text class="nd" x="40" y="174">user's laptop, no root</text>
           <text class="nd" x="40" y="192">built-in ssh-agent</text>
         </g>
         <g class="node server">
@@ -114,7 +114,7 @@ const docs = `${base}/docs`
       </article>
       <article class="reveal">
         <h3>Machine</h3>
-        <p>The agent polls the server over HTTPS and applies the desired state: a separate certificate-only sshd, one unix user per tester, sudo allowlists, an nftables scope and an AppArmor session profile.</p>
+        <p>The agent polls the server over HTTPS and applies the desired state: a separate certificate-only sshd, one unix user per person, sudo allowlists, an nftables scope and an AppArmor session profile.</p>
       </article>
       <article class="reveal">
         <h3>Client</h3>
@@ -132,7 +132,7 @@ const docs = `${base}/docs`
     <div class="grid">
       <article class="card wide reveal">
         <h3>Certificates that end with the project</h3>
-        <p>Certificates last 8 hours and never extend past the project end. <code>bononia connect</code> renews them while it runs. Drag the slider to see what a tester gets.</p>
+        <p>Certificates last 8 hours and never extend past the project end. <code>bononia connect</code> renews them while it runs. Drag the slider to see what a user gets.</p>
         <div class="certdemo">
           <label for="remain">Project ends in <output id="remain-out">30 h</output></label>
           <input id="remain" type="range" min="0" max="48" value="30" step="1">
@@ -144,18 +144,18 @@ const docs = `${base}/docs`
 
       <article class="card reveal">
         <h3>Egress scope</h3>
-        <p>Each project has a network scope such as <code>10.10.0.0/24</code>. The agent enforces it for testers with the nftables table <code>inet bononia</code>.</p>
+        <p>Each project has a network scope such as <code>10.10.0.0/24</code>. The agent enforces it for project users with the nftables table <code>inet bononia</code>.</p>
       </article>
 
       <article class="card reveal">
         <h3>Execute allowlist</h3>
-        <p>An AppArmor session profile limits testers to the binaries in the machine's capability registry. Restriction is per binary, not per argument.</p>
+        <p>An AppArmor session profile limits users to the binaries in the machine's capability registry. Restriction is per binary, not per argument.</p>
       </article>
 
       <article class="card reveal">
         <h3>Capabilities that learn</h3>
         <p>In AppArmor complain mode, denied executions show up as suggestions. An admin approves or ignores them.</p>
-        <pre><code>bononia caps suggestions kali-1 \
+        <pre><code>bononia caps suggestions lab-1 \
   --approve /usr/bin/nmap --ignore /usr/bin/gdb</code></pre>
       </article>
 
@@ -166,7 +166,7 @@ const docs = `${base}/docs`
 
       <article class="card reveal">
         <h3>A local audit log</h3>
-        <p><code>bononia exec</code> logs every command to <code>.bononia/audit.jsonl</code> in the tester's workspace. The server logs logins, issued certificates and admin actions.</p>
+        <p><code>bononia exec</code> logs every command to <code>.bononia/audit.jsonl</code> in the user's workspace. The server logs logins, issued certificates and admin actions.</p>
       </article>
 
       <article class="card reveal">
@@ -176,7 +176,7 @@ const docs = `${base}/docs`
 
       <article class="card reveal">
         <h3>Honest enforcement status</h3>
-        <p>A machine shows <code>limited</code> when AppArmor is inactive or when sudo entries or raw-network abilities let testers bypass the scope, with the reasons listed.</p>
+        <p>A machine shows <code>limited</code> when AppArmor is inactive or when sudo entries or raw-network abilities let users bypass the scope, with the reasons listed.</p>
       </article>
 
       <article class="card reveal">
@@ -191,7 +191,7 @@ const docs = `${base}/docs`
   <div class="wrap">
     <p class="kicker">Try it</p>
     <h2>From install to shell in five steps.</h2>
-    <p class="sub">These are the commands for a project called <code>acme-q4</code>. The <a href={`${docs}/quick-start/`}>quick start</a> runs the same flow on one laptop and a Kali VM.</p>
+    <p class="sub">These are the commands for a project called <code>acme-q4</code>. The <a href={`${docs}/quick-start/`}>quick start</a> runs the same flow on one laptop and a single VM.</p>
 
     <div class="term reveal" id="term">
       <div class="term-bar">
@@ -200,7 +200,7 @@ const docs = `${base}/docs`
           <button role="tab" aria-selected="true" data-tab="server">0 · server</button>
           <button role="tab" aria-selected="false" data-tab="admin">1 · admin</button>
           <button role="tab" aria-selected="false" data-tab="machine">2 · machine</button>
-          <button role="tab" aria-selected="false" data-tab="tester">3 · tester</button>
+          <button role="tab" aria-selected="false" data-tab="tester">3 · user</button>
           <button role="tab" aria-selected="false" data-tab="harness">4 · harness</button>
           <button role="tab" aria-selected="false" data-tab="archive">end · archive</button>
         </div>
@@ -216,7 +216,7 @@ $ bononia up -- claude</noscript></pre>
 
     <div class="steps">
       <div class="reveal"><b>Server</b><span>One command on a systemd host, or the container image. A self-signed certificate works: agents and clients pin its fingerprint, and every command the server prints already carries it.</span></div>
-      <div class="reveal"><b>Machines</b><span>Kali on amd64 or arm64. The installer checks <code>bononia-agent</code> against <code>SHA256SUMS</code> before it joins.</span></div>
+      <div class="reveal"><b>Machines</b><span>Linux VMs, hosts and boards on amd64 or arm64: dev boxes, test rigs, CI runners, Kali. The installer checks <code>bononia-agent</code> against <code>SHA256SUMS</code> before it joins.</span></div>
       <div class="reveal"><b>Clients</b><span>Linux laptops and CI runners. The client installs without root, users or services; a one-time pairing command logs it in without typing a password.</span></div>
     </div>
   </div>
@@ -228,7 +228,7 @@ $ bononia up -- claude</noscript></pre>
     <h2>What bononia does not do.</h2>
     <p class="sub">A security tool should say where it stops.</p>
     <ul class="limits">
-      <li class="reveal"><b>No relay.</b> Machines must be reachable from the tester's laptop: same network, a port-forward or the tester's own VPN.</li>
+      <li class="reveal"><b>No relay.</b> Machines must be reachable from the user's laptop: same network, a port-forward or the user's own VPN.</li>
       <li class="reveal"><b>No session recording.</b> Plain <code>ssh</code> sessions are not logged. Only <code>bononia exec</code> and <code>run</code> write to the local audit log.</li>
       <li class="reveal"><b>No argument control.</b> The allowlist decides which binaries run, not how they are called.</li>
       <li class="reveal"><b>No credentials for external services.</b> Web services on hosts without an agent are documented for the harness, not brokered or audited.</li>

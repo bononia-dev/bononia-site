@@ -17,7 +17,7 @@ const pages = [
     file: 'README.md',
     intro: true,
     title: 'What is bononia?',
-    description: 'Scoped SSH access to pentest machines for testers and their AI harnesses.',
+    description: 'Scoped SSH access to lab machines for people and their AI harnesses.',
   },
   { slug: 'install', file: 'README.md', sections: ['Install a server with one command'], title: 'Install a server' },
   { slug: 'quick-start', file: 'README.md', sections: ['Quick start'], title: 'Quick start' },
