@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url'
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const source = resolve(root, process.argv[2] || process.env.BONONIA_SRC || '../bononia-main')
 const out = join(root, 'src/content/docs/docs')
-const repo = 'https://github.com/bononia/bononia-main'
+const repo = 'https://github.com/bononia-dev/bononia-main'
 const branch = 'main'
 
 // One entry per page. `sections` picks "## " sections of the file by heading; without it the

@@ -2,7 +2,7 @@ import { defineConfig } from 'astro/config'
 import starlight from '@astrojs/starlight'
 import mermaid from 'astro-mermaid'
 
-const repo = 'https://github.com/bononia/bononia-main'
+const repo = 'https://github.com/bononia-dev/bononia-main'
 
 export default defineConfig({
   site: process.env.SITE_URL || 'http://localhost:4321',

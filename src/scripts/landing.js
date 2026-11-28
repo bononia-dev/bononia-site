@@ -436,7 +436,7 @@
     const tabs = [...document.querySelectorAll('.tabs [data-tab]')]
     const scripts = {
       server: [
-        ['$', 'curl -fsSL https://github.com/bononia/bononia-main/releases/latest/download/install-server.sh | sudo sh'],
+        ['$', 'curl -fsSL https://github.com/bononia-dev/bononia-main/releases/latest/download/install-server.sh | sudo sh'],
         ['', '', 'detects 10.0.0.5, self-signed certificate, starts bononia-server.service'],
         ['', '', 'prints the admin password and a one-time command for your laptop:'],
         ['$', 'curl -fsSLk --pinnedpubkey sha256//... https://10.0.0.5:8443/download/install-client.sh | sh -s -- --url https://10.0.0.5:8443 --fingerprint 3f1c... --pair bonp_...', 'on your laptop: installs, pairs, asks for a new admin password'],

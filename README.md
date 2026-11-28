@@ -1,6 +1,6 @@
 # bononia-site
 
-Website for [bononia](https://github.com/bononia/bononia-main): the landing page and the docs. Built with [Astro](https://astro.build) and [Starlight](https://starlight.astro.build), deployed to GitHub Pages on every push to `main`.
+Website for [bononia](https://github.com/bononia-dev/bononia-main): the landing page and the docs. Built with [Astro](https://astro.build) and [Starlight](https://starlight.astro.build), deployed to GitHub Pages on every push to `main`.
 
 ## Run it locally
 
