@@ -13,7 +13,7 @@ hosts, Pis with USB gear), per project, and removes everything again when the pr
   (`/api/v1`) and panel. It stores metadata only and is never in the SSH data path.
 - **Machine** (`bononia-agent`, root): polls the server over HTTPS and applies the desired
   state: a separate certificate-only sshd (port 2222), one unix user per tester
-  (`myc-<username>`), sudo allowlists, the nftables table `inet bononia` (project scope), the
+  (`bon-<username>`), sudo allowlists, the nftables table `inet bononia` (project scope), the
   AppArmor session profile with the machine's execute allowlist, and apps. It reports status,
   AppArmor denials and discovered packages, never sessions or commands.
 - **Client** (`bononia connect|exec` on the tester's laptop): gets short-lived certificates

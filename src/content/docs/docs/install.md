@@ -19,7 +19,7 @@ one-time command for your workstation:
 
 ```sh
 curl -fsSLk --pinnedpubkey sha256//... https://10.0.0.5:8443/download/install-client.sh | sh -s -- \
-  --url https://10.0.0.5:8443 --fingerprint 3f1c... --pair mycp_...
+  --url https://10.0.0.5:8443 --fingerprint 3f1c... --pair bonp_...
 ```
 
 It installs the client and logs it in as the admin with a pairing token (single use, valid

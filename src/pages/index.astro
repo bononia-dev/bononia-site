@@ -12,7 +12,7 @@ const docs = `${base}/docs`
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>bononia – scoped SSH access for pentest labs</title>
 <meta name="description" content="bononia gives testers and their AI harnesses scoped SSH access to pentest machines, per project, and removes everything again when the project ends.">
-<meta name="theme-color" content="#0b0e0d">
+<meta name="theme-color" content="#fbf1ec">
 <meta property="og:title" content="bononia – scoped SSH access for pentest labs">
 <meta property="og:description" content="Short-lived SSH certificates, egress scope and an execute allowlist for testers and their AI harnesses. Removed when the project ends.">
 <meta property="og:type" content="website">
@@ -24,10 +24,9 @@ const docs = `${base}/docs`
 <header class="nav">
   <a class="brand" href="#top" aria-label="bononia">
     <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true">
-      <path d="M16 29V17M16 17L8 10M16 17l8-6M8 10L4 4M8 10l-5 3M24 11l4-7M24 11l5 4M16 17l-1-9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
-      <circle cx="16" cy="17" r="2.6" fill="currentColor"/>
-      <circle cx="8" cy="10" r="1.8" fill="currentColor"/>
-      <circle cx="24" cy="11" r="1.8" fill="currentColor"/>
+      <path d="M17.5 28V8.5h1V6h1.2v1.6h.9V3.4h1.6v4.2h.9V6h1.2v2.5h1V28z" fill="currentColor"/>
+      <path d="M8.2 28l2.3-14.4h4.6L13.4 28z" fill="currentColor" opacity="0.72"/>
+      <path d="M4 28.4h24" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
     </svg>
     <span>bononia</span>
   </a>
@@ -44,7 +43,8 @@ const docs = `${base}/docs`
 <main id="top">
 
 <section class="hero">
-  <canvas id="hyphae" aria-hidden="true"></canvas>
+  <canvas id="torri" aria-hidden="true"></canvas>
+  <p class="torri-note" aria-hidden="true">Bologna once had about a hundred towers. Click the sky to raise another · <span id="torri-count">0</span> standing</p>
   <div class="hero-inner">
     <p class="eyebrow"><span class="dot"></span>v0.1.0 · Rust · Apache-2.0</p>
     <h1>Scoped SSH for pentest labs.<br><em>Gone when the project ends.</em></h1>
@@ -206,10 +206,10 @@ const docs = `${base}/docs`
         </div>
       </div>
       <pre class="term-body" id="term-body" role="tabpanel" tabindex="0"><noscript>$ curl -fsSL https://github.com/bononia/bononia-main/releases/latest/download/install-server.sh | sudo sh
-$ curl -fsSLk --pinnedpubkey sha256//... https://10.0.0.5:8443/download/install-client.sh | sh -s -- --url https://10.0.0.5:8443 --fingerprint 3f1c... --pair mycp_...
+$ curl -fsSLk --pinnedpubkey sha256//... https://10.0.0.5:8443/download/install-client.sh | sh -s -- --url https://10.0.0.5:8443 --fingerprint 3f1c... --pair bonp_...
 $ bononia project create acme-q4 --ends 2026-12-01 --scope 10.10.0.0/24
 $ bononia join-token -p acme-q4
-# curl -fsSL https://&lt;server&gt;/install.sh | sh -s -- --url https://&lt;server&gt; --token mycj_...
+# curl -fsSL https://&lt;server&gt;/install.sh | sh -s -- --url https://&lt;server&gt; --token bonj_...
 $ bononia init acme-q4 -w acme-q4 &amp;&amp; cd acme-q4
 $ bononia up -- claude</noscript></pre>
     </div>

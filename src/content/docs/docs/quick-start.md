@@ -13,9 +13,9 @@ if the VM reaches the laptop on another one, e.g. `192.168.122.1` for libvirt).
 # 1. server (laptop)
 make build
 HOST=$(hostname -I | awk '{print $1}')
-bin/bononia-server --insecure-dev --data-dir /tmp/myc-server --listen 0.0.0.0:8080 \
+bin/bononia-server --insecure-dev --data-dir /tmp/bon-server --listen 0.0.0.0:8080 \
   --public-url http://$HOST:8080
-#    prints the panel URL and the generated admin password (in /tmp/myc-server/initial-admin-password);
+#    prints the panel URL and the generated admin password (in /tmp/bon-server/initial-admin-password);
 #    it must be changed at the first login
 
 # 2. admin (laptop, second terminal; everything below can also be done in the panel)
@@ -24,11 +24,11 @@ bin/bononia login http://$HOST:8080 --insecure-dev --username admin   # asks for
 bin/bononia project create demo --ends 2026-12-31 --scope 10.10.0.0/24
 bin/bononia user create alice --role tester                                   # prompts for alice's password
 bin/bononia project member demo alice --role tester                           # prints alice's commands
-bin/bononia join-token -p demo                                                # note the mycj_... token
+bin/bononia join-token -p demo                                                # note the bonj_... token
 
 # 3. machine (Kali VM, as root)
 scp laptop:bononia-main/bin/bononia-agent /usr/local/bin/bononia-agent
-bononia-agent join http://<HOST>:8080 --insecure-dev --token mycj_...
+bononia-agent join http://<HOST>:8080 --insecure-dev --token bonj_...
 #    writes /etc/bononia and starts bononia-agent.service; `bononia-agent status` shows
 #    whether it reaches the server, `bin/bononia machines` on the laptop lists it
 
@@ -55,7 +55,7 @@ files (`~/.config/bononia`, `~/.ssh/bononia`); the server keeps its state in `--
 
 ```sh
 # 1. server; --download-dir serves /install.sh and /download/ (run `make dist` first)
-bin/bononia-server --insecure-dev --data-dir /tmp/myc-server --listen 127.0.0.1:8080 \
+bin/bononia-server --insecure-dev --data-dir /tmp/bon-server --listen 127.0.0.1:8080 \
   --download-dir dist/download   # make dist with the same version, or the server refuses it
 
 # 2. admin (second terminal)
@@ -63,12 +63,12 @@ bin/bononia login http://127.0.0.1:8080 --insecure-dev --username admin   # then
 bin/bononia project create demo --ends 2026-12-31 --scope 10.10.0.0/24
 bin/bononia user create alice --role tester
 bin/bononia project member demo alice --role tester
-bin/bononia join-token -p demo                     # note the mycj_... token
+bin/bononia join-token -p demo                     # note the bonj_... token
 
 # 3. machine without root: join into temp dirs, the agent only logs what it would apply
-bin/bononia-agent join http://127.0.0.1:8080 --insecure-dev --token mycj_... --no-systemd \
-  --connect-host 127.0.0.1 --config-dir /tmp/myc-machine/etc --state-dir /tmp/myc-machine/var
-bin/bononia-agent run --dry-run --config-dir /tmp/myc-machine/etc --state-dir /tmp/myc-machine/var
+bin/bononia-agent join http://127.0.0.1:8080 --insecure-dev --token bonj_... --no-systemd \
+  --connect-host 127.0.0.1 --config-dir /tmp/bon-machine/etc --state-dir /tmp/bon-machine/var
+bin/bononia-agent run --dry-run --config-dir /tmp/bon-machine/etc --state-dir /tmp/bon-machine/var
 
 # 4. tester (third terminal; a separate config keeps the admin login)
 export BONONIA_CONFIG=~/.config/bononia/alice.yaml
@@ -193,7 +193,7 @@ curl -fsSL http://<HOST>:8080/install.sh | sh -s -- --url http://<HOST>:8080 --i
 
 # start over: undo everything, remove the machine on the server, join again
 curl -fsSL http://<HOST>:8080/install.sh | sh -s -- --url http://<HOST>:8080 --insecure-dev \
-  --clean --token mycj_...
+  --clean --token bonj_...
 
 # remove: undo everything and uninstall (also without a server: then the machine stays listed)
 curl -fsSL http://<HOST>:8080/install.sh | sh -s -- --uninstall
@@ -223,11 +223,11 @@ sudo bononia-agent uninstall --yes   # on each machine; or `bononia machine rm <
 
 # 2. server: users, projects, machines, tokens, SSH CA, catalog cache
 #    stop the server, then
-rm -rf /tmp/myc-server                # its --data-dir; the next start prints a new admin password
+rm -rf /tmp/bon-server                # its --data-dir; the next start prints a new admin password
 
 # 3. client: logins, certificates, ssh config
 bononia uninstall --yes --keep-binary
 
 # 4. dry-run machines (temp dirs, nothing applied)
-rm -rf /tmp/myc-machine
+rm -rf /tmp/bon-machine
 ```

@@ -77,8 +77,8 @@ flowchart TB
     end
 
     HOST -- "signs host cert at join<br/>principals = connect address" --> HC["Machine host cert"]
-    TESTER -- "signs user cert, 8h,<br/>principal = myc-alice" --> UC["Tester cert"]
-    ADMIN -- "signs user cert, 1h,<br/>principal myc-admin-&lt;name&gt; (user bononia-admin, sudo)" --> AC["Admin cert"]
+    TESTER -- "signs user cert, 8h,<br/>principal = bon-alice" --> UC["Tester cert"]
+    ADMIN -- "signs user cert, 1h,<br/>principal bon-admin-&lt;name&gt; (user bononia-admin, sudo)" --> AC["Admin cert"]
 
     HC --> M["Machine sshd<br/>TrustedUserCAKeys + AuthorizedPrincipalsFile"]
     UC --> M
@@ -95,7 +95,7 @@ sequenceDiagram
     participant Adm as Admin
     participant Ag as Agent (machine)
     participant S as Server (CA)
-    Adm->>Ag: install.sh --url --token mycj_...
+    Adm->>Ag: install.sh --url --token bonj_...
     Ag->>Ag: generate host key
     Ag->>S: join (token, host pubkey, OS/arch/IPs)
     S->>S: pin TLS fingerprint, assign to project
@@ -120,7 +120,7 @@ sequenceDiagram
     S-->>C: personal access token (OS keyring)
     C->>C: generate ephemeral key (in memory)
     C->>S: sign pubkey for project X
-    S-->>C: user cert (8h, principal myc-alice)
+    S-->>C: user cert (8h, principal bon-alice)
     C->>C: load key+cert into ssh-agent, write ssh_config include
     H->>M: ssh acme-q4-kali-1 (direct, via ssh-agent)
     M->>M: sshd verifies cert (per-user cert-authority + principals)
@@ -206,8 +206,8 @@ flowchart TB
         AG["bononia-agent (root)"]
         SD["own sshd :2222<br/>cert-only, PermitOpen 127.0.0.1"]
         subgraph Users["per-tester unix users"]
-            U1["myc-alice"]
-            U2["myc-bob"]
+            U1["bon-alice"]
+            U2["bon-bob"]
         end
         SUDO["/etc/sudoers.d/bononia-project<br/>(visudo -cf)"]
         NFT["nftables inet bononia<br/>per-tester egress (meta skuid)<br/>app ports, ssh_allow"]

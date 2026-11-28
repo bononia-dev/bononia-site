@@ -53,7 +53,7 @@ bononia 2: scoped SSH access per project instead of tunneled jobs. Not wire-comp
   through a sudo entry.
 - SSH certificate authority on the server (host, admin, tester keys in `<data-dir>/ca`,
   optionally encrypted with `BONONIA_CA_PASSPHRASE`; `bononia-server ca show|rotate|retire`).
-  `POST /certs` issues tester certificates (principal `myc-<username>`, 8 h, capped at the
+  `POST /certs` issues tester certificates (principal `bon-<username>`, 8 h, capped at the
   project end, only while the project is active) and admin certificates (1 h). Every
   issuance is logged (`GET /audit`, `GET /projects/{slug}/audit`, `/projects/{slug}/certs`).
 - Roles `admin`, `tester`, `viewer` and project members; projects have a time window
@@ -117,7 +117,7 @@ bononia 2: scoped SSH access per project instead of tunneled jobs. Not wire-comp
   document gets a `## Web services` table; changes are logged as
   `service.create|update|delete|attach|detach`.
 
-- Admin certificates carry one principal per admin account (`myc-admin-<username>`) for the
+- Admin certificates carry one principal per admin account (`bon-admin-<username>`) for the
   unix user `bononia-admin`; the desired state lists the admins' principals
   (`DesiredUser.principals`) and `CertResponse.user` names the login user. For one release
   admin certificates also carry the old shared principal `bononia-admin`, so admins still
@@ -174,7 +174,7 @@ bononia 2: scoped SSH access per project instead of tunneled jobs. Not wire-comp
   (`User.mustChangePassword`, migration `0009`). The panel shows a "Choose your password"
   page, `bononia login` asks for a new password on a terminal.
 - Pairing: `POST /pairing-tokens` and `bononia-server pair [<user>]` (offline, on the server
-  host) create a one-time token (`mycp_...`, valid for an hour) and the command that installs
+  host) create a one-time token (`bonp_...`, valid for an hour) and the command that installs
   the client and logs it in with it; `POST /auth/pair` exchanges the token for an API token
   (rate-limited per IP, audit actions `user.pairing_token`, `user.pair`). `bononia login
   --pair <token>` and `install-client.sh --pair <token>`.
@@ -301,15 +301,14 @@ bononia 2: scoped SSH access per project instead of tunneled jobs. Not wire-comp
 - The server failed to start with the default listen address `:8080` (the container image,
   and `server init` for self-signed and certificate modes, which write `:<port>`): the
   host-less address went to the resolver ("Name does not resolve"). `:port` now listens on
-  all interfaces, dual-stack `[::]` with IPv4, or `0.0.0.0` without IPv6, like Go.
+  all interfaces, dual-stack `[::]` with IPv4, or `0.0.0.0` without IPv6.
 
 ### Removed
 
 - The WebSocket tunnel, jobs, outbox, the v1 job-based `bononia run` and `sync`, `mcp`,
   `cap`, service sessions (`/s/`, `--session-domain`, `--session-sandbox`,
-  `--session-idle-timeout`), the MCP server, `crates/tunnel` and the Go parity tooling
-  (`crates/testgo`, `scripts/test-parity.sh`, `TESTS.md`). New `run` and `sync` commands are
-  listed under Added; they run over SSH, not over the removed job system.
+  `--session-idle-timeout`), the MCP server and `crates/tunnel`. New `run` and `sync`
+  commands are listed under Added; they run over SSH, not over the removed job system.
 
 ### Changed
 
@@ -318,7 +317,8 @@ bononia 2: scoped SSH access per project instead of tunneled jobs. Not wire-comp
   `/etc/bononia`, `/var/lib/bononia-server` and `~/.config/bononia`; systemd units
   `bononia-agent.service` and `bononia-server.service`; repositories
   `github.com/bononia/bononia-main` and `github.com/bononia/bononia-templates` (builtin
-  `community` repo). Existing mycelium installs are not migrated.
+  `community` repo); secret prefixes `bonu_`, `bonm_`, `bonj_`, `bons_`, `bonp_` and the
+  `bon-` prefix of machine accounts. Existing mycelium installs are not migrated.
 - Three binaries instead of one: `bononia` (client and admin commands), `bononia-agent`
   (`join`, `run`, `status`, `uninstall`) and `bononia-server` (the former `bononia server`
   with `ca`, `init`, `reset-admin`, `pair`). They are built from `crates/cli` with one cargo
@@ -373,10 +373,6 @@ bononia 2: scoped SSH access per project instead of tunneled jobs. Not wire-comp
 ### Security
 
 - The builtin `community` template repo is now `https://github.com/bononia/bononia-templates`.
-  0.1.0 pointed to a GitHub organization outside this project, whose owner could have
-  published templates that machines install. On startup the server now moves a builtin repo
-  still stored with that former default to the current one and resyncs it; a URL an operator
-  chose is kept.
 - `POST /api/v1/auth/login` is throttled: after 5 failed logins for a username or 20 from a
   client IP within 15 minutes, further attempts get `429 rate_limited` with `Retry-After`,
   backing off exponentially up to 15 minutes. Behind a proxy (`--behind-proxy`) the client IP
@@ -386,8 +382,8 @@ bononia 2: scoped SSH access per project instead of tunneled jobs. Not wire-comp
 
 ### Added
 
-- Rust port of the bononia server, agent and client (`bononia` binary), wire-compatible
-  with the Go implementation: same CLI, REST API, tunnel protocol and file formats.
+- First release: server, agent and client (`bononia` binary) with CLI, REST API, tunnel
+  protocol and file formats.
 - Static (musl) `linux-amd64` and `linux-arm64` binaries, built with cargo-zigbuild by
   `make cross` and `make dist`.
 - Multi-arch server image based on `distroless/static`, running as uid 65532 with pinned

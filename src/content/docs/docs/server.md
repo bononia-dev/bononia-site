@@ -58,7 +58,7 @@ until then (`bononia passwd`). `--admin-password` (`BONONIA_ADMIN_PASSWORD`, wit
 changed.
 
 Pairing: `POST /api/v1/pairing-tokens` (the panel's "Install client" page) or
-`sudo bononia-server pair [<user>]` on the server host creates a one-time token (`mycp_...`,
+`sudo bononia-server pair [<user>]` on the server host creates a one-time token (`bonp_...`,
 valid for an hour) and the command that installs the client and logs it in with it
 (`bononia login <url> --pair <token>`, `POST /api/v1/auth/pair`). The command carries the
 server's address and certificate fingerprint; anyone who has it can act as the user until it is

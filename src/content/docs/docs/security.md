@@ -37,9 +37,4 @@ feature requests unless the documented limit is not shown to the admin.
 
 ## Known advisories
 
-- **0.1.0, builtin template repo**: 0.1.0 configured
-  `https://github.com/mycelium-io/mycelium-templates`, an organization outside this project,
-  as the builtin template repo. Servers created by 0.1.0 keep that URL in their database.
-  Upgrade: from the next release the server moves such a repo to the current default on
-  startup. Without upgrading, set the URL yourself in the panel or with
-  `PATCH /api/v1/template-repos/{id}` and `{"url": "https://github.com/bononia/bononia-templates"}`.
+None.

@@ -10,13 +10,13 @@ An admin creates a project and a join token; the output is the install command:
 bononia project create acme-q4 --ends 2026-12-01 --scope 10.10.0.0/24 --mirror http.kali.org
 bononia join-token -p acme-q4
 # on the machine, as root:
-curl -fsSL https://<server>/install.sh | sh -s -- --url https://<server> --token mycj_...
+curl -fsSL https://<server>/install.sh | sh -s -- --url https://<server> --token bonj_...
 ```
 
 | Flag | Meaning |
 |---|---|
 | `--url URL` | server URL (required; must be `https://` unless `--insecure-dev`) |
-| `--token mycj_...` | join token (or env `BONONIA_JOIN_TOKEN`); without it a joined machine is upgraded in place |
+| `--token bonj_...` | join token (or env `BONONIA_JOIN_TOKEN`); without it a joined machine is upgraded in place |
 | `--clean` | undo everything first (as `--uninstall`), then join with the token |
 | `--uninstall` | undo everything, remove the machine on the server and the agent; `--url` only needed when the agent is not installed |
 | `--keep-loot`, `--keep-apps` | with `--uninstall`/`--clean`: keep the project data or the installed apps |
@@ -82,5 +82,5 @@ Tokens: `bononia login` creates a token that expires (`--token-ttl`, default 30d
 default 90d), `bononia logout` revokes it, `bononia token create <name> --project <slug>`
 makes a token that sees only that project (for harnesses and CI), and an admin revokes every
 token and session of a user with `bononia user revoke-tokens <name>`. Admin certificates
-carry the principal `myc-admin-<username>` for the unix user `bononia-admin`, so the
+carry the principal `bon-admin-<username>` for the unix user `bononia-admin`, so the
 machine's `auth.log` names the person.

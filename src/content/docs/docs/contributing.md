@@ -9,7 +9,6 @@ Thanks for helping. Security issues: see [SECURITY.md](https://github.com/bononi
 ## Setup
 
 The toolchain is pinned in `rust-toolchain.toml` (rustup installs it on first use). Optional:
-Go and the Go reference checkout at `../mycelium` for the interop tests (TESTS.md), and
 `cargo-zigbuild` for `make cross`/`make dist`.
 
 ## Requirements first
@@ -42,8 +41,8 @@ CI runs the same checks plus shellcheck on `deploy/*.sh` and `scripts/*.sh`.
   127.0.0.1.
 - Record user-visible changes in `CHANGELOG.md` under `## [Unreleased]`.
 - The REST API (`api/openapi.yaml`, `crates/api`), the tunnel protocol and the file formats
-  are shared with running servers, agents and clients of older releases and with the Go
-  reference. Keep changes compatible and say so in the pull request.
+  are shared with running servers, agents and clients of older releases. Keep changes
+  compatible and say so in the pull request.
 - Conventions (errors, logging, no `unwrap`, no shell for tool commands): see `AGENTS.md`.
 
 ## Releases
