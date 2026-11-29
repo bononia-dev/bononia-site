@@ -263,6 +263,13 @@ bononia 2: scoped SSH access per project instead of tunneled jobs. Not wire-comp
   so an older server leaves no account without a known password.
 
 ### Fixed
+- A machine whose sshd port is held by another process (for example the sshd of an old
+  install) was listed as online while `bononia-sshd` could not start, and ssh failed with
+  "No ED25519 host key is known". The agent now checks after every apply and every poll that
+  the bononia sshd listens on its port: it reports another holder (command, PID, systemd
+  unit) as an apply error, never stops it or moves to another port, restarts a stopped
+  `bononia-sshd` when the port is free, and clears the error once the check passes.
+  `bononia machines` prints each machine's apply error below the table.
 - Web UI: the Copy buttons (install commands, tokens) did nothing when the UI is served
   without a secure context (plain HTTP): they now fall back to `execCommand('copy')` inside
   the open dialog.

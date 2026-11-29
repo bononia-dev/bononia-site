@@ -78,6 +78,13 @@ must be confirmed by a connection from an allowed address within 15 minutes, oth
 agent restores the previously confirmed list and reports it as an apply error (the first
 list of a machine is loaded as is; the agent never falls back to an open sshd).
 
+The agent checks after every apply and on every poll that the bononia sshd is what listens
+on the machine's sshd port. Another process on that port (for example the sshd of an older
+install) is reported as an apply error with its command, PID and systemd unit; the agent
+neither stops it nor picks another port. Remove that process, or move the machine to a free
+port with `bononia machine set <machine> --ssh-port <port>`. A stopped `bononia-sshd` on a
+free port is restarted. `bononia machines` prints apply errors below the table.
+
 Tokens: `bononia login` creates a token that expires (`--token-ttl`, default 30d; server
 default 90d), `bononia logout` revokes it, `bononia token create <name> --project <slug>`
 makes a token that sees only that project (for harnesses and CI), and an admin revokes every
