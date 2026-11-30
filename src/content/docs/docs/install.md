@@ -29,4 +29,6 @@ every user gets one for themselves on the panel's "Install client" page. Options
 `--host`/`--url` (another address), `--tls proxy --url https://...` (behind a reverse proxy),
 `--version`, `--from <dir>` (the files of `make dist`, e.g. offline). Running it again upgrades
 and keeps the settings and data; `--uninstall` removes the server and keeps its data and
-settings, `--uninstall --purge` deletes them too.
+settings, `--uninstall --purge` deletes them too. The installed binary does the same:
+`sudo bononia-server uninstall [--purge] [--dry-run] [--yes]` (machines and clients keep their
+installation; remove them with `sudo bononia-agent uninstall` and `bononia uninstall`).

@@ -16,6 +16,40 @@ bononia 2: scoped SSH access per project instead of tunneled jobs. Not wire-comp
 
 ### Added
 
+- Templates declare the machine architectures they are available for:
+  `catalog.requirements.arch` (`amd64`, `arm64`, `386`, `arm`, `ppc64`, `riscv64`, `s390x`,
+  `loongarch64`; empty means all). Unknown names and duplicates are validation errors.
+  `PUT /api/v1/machines/{id}/apps/{repo}/{template}` answers 409 when the template does not
+  list the machine's architecture (REST, additive: `TemplateRequirements.arch`). The panel's
+  catalog shows an Arch column and the install dialog only offers matching templates.
+- `rdp` service endpoints: `bononia forward <machine> <endpoint>` prints
+  `rdp://localhost:<port>` and how to open it with an RDP client. Like `vnc`, they take no
+  `path`. Used by the new `community/xrdp` template (remote XFCE desktop on loopback).
+- Skills and agent definitions from the panel: admins write them as Markdown (editor with
+  preview, front matter preview, projects they apply to) on the new **Skills & agents** page;
+  every save is a new version (`updatedAt`). `bononia init`, `bononia up`, `bononia skill
+  install` and a running `bononia connect` write them per harness (`<skills dir>/<name>/SKILL.md`,
+  `.claude/agents/<name>.md`, `.kilo/agent/<name>.md`, `.github/agents/<name>.agent.md`),
+  rewrite only files whose version changed, remove the files of deleted documents and never
+  touch files bononia did not write. REST (additive): `GET/POST /api/v1/harness-docs`,
+  `GET/PATCH/DELETE /api/v1/harness-docs/{kind}/{name}` (admins, action
+  `harness_doc.manage`), `GET /api/v1/projects/{slug}/harness-docs` (members); event
+  `harness_doc.updated`; migration `0010_harness_docs`. The project page has a "Skills &
+  agents" tab.
+- `--harness copilot` (GitHub Copilot: `.github/skills`, agents in `.github/agents`) for
+  `bononia init` and `bononia skill install`.
+- `bononia connect` keeps things current while it runs: every minute (`--refresh <seconds>`,
+  `0` off) it rewrites the ssh config when machines changed and refreshes the workspace
+  (`--workspace`, else the enclosing one; `bononia up` passes its own) when an admin changed
+  machines, web services, skills or agents, printing only what changed. Unchanged generated
+  files (`AGENTS.md` section, skills) are no longer rewritten.
+- `bononia-server uninstall [--purge] [--dry-run] [--yes]`: stops and removes a systemd
+  installation (unit, `/usr/local/bin/bononia-server`, download dir; with `--purge` the data,
+  `/etc/bononia/server.env` and its `.bak`), like `install-server.sh --uninstall`. A purge
+  deletes nothing when the server cannot be stopped.
+- Panel: an "Install bononia CLI" button in the header opens the install page, which now also
+  shows `bononia uninstall`.
+
 - Uninstall and upgrade for iterating on test setups: `bononia-agent uninstall` (stops the
   agent, removes the machine on the server, undoes everything in `state.json`, deletes the
   config, unit and binary; `--keep-loot`, `--keep-apps`, `--keep-binary`, `--keep-machine`;
@@ -32,8 +66,8 @@ bononia 2: scoped SSH access per project instead of tunneled jobs. Not wire-comp
 - Development server: `deploy/compose.dev.yaml` (Debian 13 runtime image
   `deploy/Containerfile.dev`) runs a debug build for the host's architecture from
   `target/dev` (`scripts/dev-prepare.sh`) with a local template repo checkout; VS Code launch
-  configuration and tasks in `.vscode/`. It is published on `BONONIA_HOST` only (default
-  `127.0.0.1`, reachable from the host alone; e.g. `192.168.124.1` for libvirt VMs).
+  configuration and tasks in `.vscode/`. Its port 8080 is published as 4221 on `BONONIA_HOST`
+  only (default `127.0.0.1`, reachable from the host alone; e.g. `192.168.124.1` for libvirt VMs).
   `BONONIA_DEV_ARCHES` (e.g. `amd64 arm64`, environment or `deploy/.env`) also serves static
   musl builds for other architectures (cargo-zigbuild), e.g. for Raspberry Pis.
 - `install.sh` and `install-client.sh` check `SHA256SUMS` before downloading and name the
@@ -318,6 +352,10 @@ bononia 2: scoped SSH access per project instead of tunneled jobs. Not wire-comp
   commands are listed under Added; they run over SSH, not over the removed job system.
 
 ### Changed
+
+- Panel: the project window is chosen as whole days (first and last day, each with a
+  "Today" button) instead of date and time; it starts at midnight of the first day and ends at
+  midnight after the last day, and lists show the days.
 
 - Project renamed from mycelium to bononia: binaries `bononia`, `bononia-agent`,
   `bononia-server`; crates `bononia-*`; environment variables `BONONIA_*`; paths

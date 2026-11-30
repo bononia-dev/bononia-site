@@ -17,6 +17,22 @@ packages: [aircrack-ng, iw]      # every discovered binary of these packages
 paths: [/usr/sbin/iw]            # absolute paths, always added
 ```
 
+### Architectures
+
+`catalog.requirements.arch` lists the machine architectures a template is available for, in
+the names machines report (`amd64`, `arm64`, `386`, `arm`, `ppc64`, `riscv64`, `s390x`,
+`loongarch64`). Without it, a template is available everywhere. Installing it on a machine of
+another architecture fails with 409. The panel's catalog shows the architectures, and the
+machine's install dialog offers only templates that fit.
+
+```yaml
+catalog:
+  description: Remote desktop on this machine
+  requirements:
+    binaries: [xrdp]
+    arch: [amd64, arm64]
+```
+
 ### Install scripts
 
 `install.native.script` names a script in the template directory. The agent runs it as root
@@ -62,3 +78,40 @@ ssh demo-kali-1 sudo mitmrouter down
 
 The sudo entry makes the machine report `ENFORCEMENT limited`. Uninstalling the app deletes
 `/var/lib/mitmrouter` (flows and the mitmproxy CA key): sync first.
+
+### Remote desktop
+
+`community/xrdp` installs xrdp, xorgxrdp and XFCE from the distribution. xrdp listens on
+`127.0.0.1:3389` only and accepts a single unprivileged desktop user, `bononia-rdp`, whose
+generated password is in `/var/lib/bononia-xrdp/password`. Tester accounts have no
+password, so they cannot log in over RDP. The install script keeps xrdp stopped until it is
+configured, then enables and starts it. The service declares an `rdp` endpoint:
+
+```sh
+bononia machine install kali-1 community/xrdp
+ssh demo-kali-1 cat /var/lib/bononia-xrdp/password
+bononia forward kali-1 desktop                    # rdp://localhost:3389
+xfreerdp /v:localhost:3389 /u:bononia-rdp         # or Remmina
+```
+
+The project shares one desktop. Its programs run as `bononia-rdp`, so the per-tester egress
+scope and AppArmor confinement do not apply to them.
+
+### Pro templates: Saleae Logic 2 with MCP
+
+The pro template repo `bononia-templates-pro` is added as a template repo with `pro: true`
+(name `pro`). `pro/saleae-logic2` installs Saleae Logic 2 from Saleae's official AppImage
+(pinned version, sha256-checked) and runs it headless (Xvfb) as the user `bononia-saleae`,
+with the MCP server turned on (`--mcp`, and `mcpServerEnabled` in Logic's
+`~/.config/Logic/config.json`). Its endpoint
+`logic2-mcp` (type `mcp`) is forwarded like any other service endpoint:
+
+```sh
+bononia machine install pi-1 pro/saleae-logic2
+bononia forward pi-1 logic2-mcp                   # http://localhost:10530
+claude mcp add --transport http logic2 http://localhost:10530
+bononia sync pi-1 --follow                        # /var/lib/bononia-saleae/captures
+```
+
+The MCP server has no authentication: while the forward runs, any program on the tester's
+laptop can use it.

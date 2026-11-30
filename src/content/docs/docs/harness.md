@@ -15,8 +15,9 @@ bononia up -- claude                           # connect in the background, star
 
 - `bononia init [project]` writes `.bononia/workspace.yaml` (project, server, skills
   directories, harness command; no secrets), the generated `AGENTS.md` section and the skills
-  (`--harness agents|claude|kilo`, `--dir <path>`; default `.agents/skills` and
-  `.claude/skills`). Run it again in the workspace to refresh both.
+  (`--harness agents|claude|kilo|copilot`, `--dir <path>`; default `.agents/skills` and
+  `.claude/skills`; `copilot` writes to `.github/skills`). Run it again in the workspace to
+  refresh both.
 - Every command run anywhere below the workspace uses its project (before the default of
   `bononia use`; `--project` and `BONONIA_PROJECT` still win) and keeps
   `.bononia/audit.jsonl`, `loot/`, `outputs/` and `runs/` in the workspace root (`-w`
@@ -35,6 +36,12 @@ bononia up -- claude                           # connect in the background, star
   reconnects (`--no-launch`), which the skill tells the harness to do when ssh is refused.
   The connect keeps running after the harness ends; `bononia disconnect` ends ssh access.
   One connect runs per user, so two workspaces of different projects take turns.
+- While it runs, the connect keeps things current by itself: every minute (`--refresh
+  <seconds>`, `0` off) it rewrites `~/.ssh/bononia/config` when machines were added or moved,
+  and refreshes the workspace (`AGENTS.md`, the skills, the skills and agents from the panel)
+  when an admin changed something. It prints only what changed (in
+  `$XDG_RUNTIME_DIR/bononia/connect.log` for the background connect); unchanged files are not
+  rewritten.
 
 Without a workspace the single commands work as before:
 
@@ -45,6 +52,32 @@ bononia exec acme-q4-kali-1 -- nmap -sV 10.10.0.5   # logged in .bononia/audit.j
 bononia caps kali-1 --json                     # what the harness may run there
 bononia skill install                          # skills only (--harness kilo, --dir <path>)
 ```
+
+### Skills and agent definitions from the panel
+
+Admins write skills and agent definitions for the testers' harnesses on the panel's
+**Skills & agents** page (Administration): a name, a one-line description that tells the
+harness when to use it, the Markdown body (editor with preview) and optionally the projects it
+applies to (none: every project). The REST API is `/api/v1/harness-docs` (admins) and
+`/api/v1/projects/<slug>/harness-docs` (members).
+
+The client writes them into the workspace for each harness of the workspace:
+
+| Harness | Skills | Agent definitions |
+|---|---|---|
+| `agents` | `.agents/skills/<name>/SKILL.md` | – |
+| `claude` | `.claude/skills/<name>/SKILL.md` | `.claude/agents/<name>.md` |
+| `kilo` | `.kilo/skills/<name>/SKILL.md` | `.kilo/agent/<name>.md` |
+| `copilot` | `.github/skills/<name>/SKILL.md` | `.github/agents/<name>.agent.md` |
+
+Each file gets front matter (`name`, `description`) and a mark with the document's version
+(`updatedAt`): every save on the panel is a new version, and `bononia init`, `bononia up`,
+`bononia skill install` and a running `bononia connect` rewrite exactly the files whose
+version changed and remove the ones of deleted documents. The files belong to bononia (local
+edits are overwritten); a file with the same name that bononia did not write is reported and
+never touched. The names `bononia` and `bononia-*` are reserved for the generated skills.
+Like service notes, the content lands in the harness's context: only admins write it, and it
+must not contain secrets.
 
 ### External web services
 

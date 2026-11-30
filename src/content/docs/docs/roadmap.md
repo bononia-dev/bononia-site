@@ -24,7 +24,7 @@ Legend: **done** = implemented with tests on `v2`; **partial** = usable but inco
 | Capabilities | registry per machine (baseline/app/manual/learned), discovery at join and `caps scan`, suggestions from denials, presets built in and from template repos, `GET /machines/{id}/capabilities/view`, `bononia caps add\|rm\|suggestions\|copy\|discovery\|scan\|presets` |
 | Templates | `install`/`abilities`/`devices`/`ports`/`outputs`/`service.endpoints`, native runtime, install script with an uninstall hook (`$BONONIA_APP_DIR/uninstall.sh`), custom repos with a pinned `ref`, local repos for development (`--allow-local-repos`), per-project allowlist, app-derived capabilities; reference template `mitmrouter` 1.2.0 |
 | Client | `connect` (ephemeral key, built-in ssh-agent, `~/.ssh/bononia/config` + `known_hosts` with host CA, auto-renew), `exec`, typed `run`, `sync [--follow]`, `forward`, workspace audit log `.bononia/audit.jsonl` (`human`/`harness`), TLS fingerprint pinning, `--json` |
-| Harness | `bononia init [--refresh]` (AGENTS.md section), `bononia skill install [--harness agents\|claude\|kilo] [--dir]` |
+| Harness | `bononia init [--refresh]` (AGENTS.md section), `bononia skill install [--harness agents\|claude\|kilo\|copilot] [--dir]`, skills and agent definitions written in the panel (versioned, per harness), `bononia connect` keeps ssh config and workspace current |
 | External web services | services on hosts without an agent (`bononia service`, `project service attach`, `bononia services`), `### Web services` in `AGENTS.md`, one `bononia-<name>` skill each with pruning; documented only (direct from the laptop, not enforced), no credentials stored |
 | Panel | projects, machines, capabilities (list, remove, suggestions inbox) |
 | Removed | WebSocket tunnel, jobs, outbox, MCP, service sessions |
@@ -103,6 +103,9 @@ for that a `command` is enough.
 | `mitmrouter` | service | partial | 1.2.0 installs nmatt0/mitmrouter (git, pinned commit) and mitmproxy (apt); `install` (uninstall hook), `abilities` (sudo), `ports`, `outputs`; wired path tested in a container, the hostapd path not yet on hardware; no `mcp` endpoint; 2.4 GHz WPA2 only |
 | `frida-server` | service | partial | no `install`; endpoint is a raw port, needs a `mcp` endpoint (or `command`s: list processes, run script) to be useful for an LLM |
 | `terminal` | service | partial | `type: terminal` endpoint; no `install` block for `ttyd` |
+| `xrdp` | service | partial | 1.0.0: `type: rdp` endpoint, xrdp/xorgxrdp/XFCE from apt, loopback only, one shared desktop user `bononia-rdp`; not yet tested on a machine; the desktop is outside the per-tester egress scope and confinement |
+
+Every community template declares `catalog.requirements.arch` (`amd64`, `arm64`).
 
 `mitmrouter` is the reference template for the `install`/`abilities`/`ports`/`outputs` fields;
 the other community templates do not use them yet.
