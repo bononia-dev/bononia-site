@@ -16,6 +16,28 @@ bononia 2: scoped SSH access per project instead of tunneled jobs. Not wire-comp
 
 ### Added
 
+- One-time desktop PINs: `bononia pin <machine> [--json]`, the **Desktop PIN** button on the
+  panel's machine page and `POST /api/v1/machines/{machineId}/desktop-pin` (additive) give a
+  tester a six-digit PIN for a desktop login (RDP or the machine's own screen) as their own
+  unix user on that machine. It opens one login and expires after 30 minutes (at the
+  project end at the latest; only testers of active projects get one); a new PIN
+  replaces the previous one; every new login needs a new PIN. The server keeps only an
+  argon2id hash in memory (a restart drops open PINs) and logs `desktop_pin.issue` without
+  the PIN. Agent protocol (additive): `DesiredUser.desktopPin` (hash, expiry); the agent keeps
+  open PINs in `/etc/bononia/desktop-pins.json` (0600) and checks a login with
+  `bononia-agent desktop-pin` (for PAM `pam_exec expose_authtok`), which uses the PIN up;
+  five wrong PINs for a user drop the user's PIN.
+  SSH stays certificate-only. The bononia skill tells harnesses to fetch a PIN only when the
+  user asks. `community/xrdp` 2.0.0 uses it: one private desktop per tester, login over RDP or
+  at the machine's own screen.
+- Machine log: the machine page has a **Log** tab for admins with the server audit events
+  about that machine: admin actions (join, edits, assignment, app install requests,
+  capability changes, leave) and the state changes the server observes, recorded without an
+  actor: `machine.online`, `machine.offline`, `machine.applied` (new desired state applied),
+  `machine.apply_failed` (with the error) and `app.installed`/`app.failed`/`app.pending` when
+  the agent reports a changed app state. A heartbeat that changes nothing adds no event.
+  REST (additive): `GET /api/v1/audit?machine=<id>` lists only the events of one machine;
+  a new index keeps it fast.
 - Templates declare the machine architectures they are available for:
   `catalog.requirements.arch` (`amd64`, `arm64`, `386`, `arm`, `ppc64`, `riscv64`, `s390x`,
   `loongarch64`; empty means all). Unknown names and duplicates are validation errors.
@@ -25,6 +47,20 @@ bononia 2: scoped SSH access per project instead of tunneled jobs. Not wire-comp
 - `rdp` service endpoints: `bononia forward <machine> <endpoint>` prints
   `rdp://localhost:<port>` and how to open it with an RDP client. Like `vnc`, they take no
   `path`. Used by the new `community/xrdp` template (remote XFCE desktop on loopback).
+- `bononia exec --tmux <window>` (env `BONONIA_TMUX`): the command runs in that window of the
+  tester's tmux session `bononia` on the machine, so a human watches it live (`tmux attach -t
+  bononia`); output (stderr merged), exit code and audit entry are as before, the audit
+  record gets a `tmux` field. A busy window exits with 75; Ctrl-C interrupts the command in
+  the window (the client's `ssh` runs in its own process group, so it cannot die first and
+  leave the command running). Concurrent calls for the same window are serialised by a lock
+  in the tester's home (`~/.cache/bononia-tmux`): one runs, the others exit with 75; a window
+  is never created twice. The session switches to the window of each new command unless the
+  window on screen runs one. When the machine has `bononia-desktop-open` (the `community/xrdp`
+  app), a terminal attached to the session opens on the tester's own desktop there if none is
+  attached, so a tester who connects later sees what their harness did. `AGENTS.md` and the bononia skill
+  describe it; a machine with an `rdp` endpoint gets a `desktop` line that tells the harness
+  to run every command with `--tmux` and how to start GUI programs. `tmux` joins the
+  capability baseline.
 - Skills and agent definitions from the panel: admins write them as Markdown (editor with
   preview, front matter preview, projects they apply to) on the new **Skills & agents** page;
   every save is a new version (`updatedAt`). `bononia init`, `bononia up`, `bononia skill
@@ -66,8 +102,10 @@ bononia 2: scoped SSH access per project instead of tunneled jobs. Not wire-comp
 - Development server: `deploy/compose.dev.yaml` (Debian 13 runtime image
   `deploy/Containerfile.dev`) runs a debug build for the host's architecture from
   `target/dev` (`scripts/dev-prepare.sh`) with a local template repo checkout; VS Code launch
-  configuration and tasks in `.vscode/`. Its port 8080 is published as 4221 on `BONONIA_HOST`
-  only (default `127.0.0.1`, reachable from the host alone; e.g. `192.168.124.1` for libvirt VMs).
+  configuration and tasks in `.vscode/`. Its port 8080 is published as `BONONIA_PORT` (default
+  `8080`) on `BONONIA_HOST` only (default `127.0.0.1`, reachable from the host alone; e.g.
+  `192.168.124.1` for libvirt VMs), plus `BONONIA_HOST_2` and `BONONIA_HOST_3` if set (e.g. in
+  `deploy/.env`).
   `BONONIA_DEV_ARCHES` (e.g. `amd64 arm64`, environment or `deploy/.env`) also serves static
   musl builds for other architectures (cargo-zigbuild), e.g. for Raspberry Pis.
 - `install.sh` and `install-client.sh` check `SHA256SUMS` before downloading and name the
@@ -297,6 +335,8 @@ bononia 2: scoped SSH access per project instead of tunneled jobs. Not wire-comp
   so an older server leaves no account without a known password.
 
 ### Fixed
+- `deploy/compose.dev.yaml` no longer passes `--public-url`, so the panel's install and login
+  commands use the address it was opened with instead of always `BONONIA_HOST`.
 - A machine whose sshd port is held by another process (for example the sshd of an old
   install) was listed as online while `bononia-sshd` could not start, and ssh failed with
   "No ED25519 host key is known". The agent now checks after every apply and every poll that

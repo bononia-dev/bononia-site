@@ -53,6 +53,64 @@ bononia caps kali-1 --json                     # what the harness may run there
 bononia skill install                          # skills only (--harness kilo, --dir <path>)
 ```
 
+### Watch the harness work
+
+`bononia exec <alias> --tmux <window> -- <command>` (or `BONONIA_TMUX=<window>` in the
+harness's environment) runs the command in a named window of your tmux session `bononia` on
+the machine instead of a hidden SSH channel. The harness still gets the output (stderr merged
+into stdout) and the exit code, and the command is audited like any `exec`. You watch and
+switch windows with plain tmux:
+
+```sh
+bononia exec acme-q4-kali-1 --tmux recon -- nmap -sV 10.10.0.5
+bononia ssh acme-q4-kali-1                      # then: tmux attach -t bononia
+                                                # C-b w lists the windows, C-b ' recon jumps to one
+```
+
+- The session and the window are created when missing; the machine needs `tmux` (it is in
+  the capability baseline). A window runs one command at a time: a busy window exits with 75,
+  so parallel commands use separate windows. stdin is the window's terminal, so you can
+  answer a prompt there; Ctrl-C there or on the laptop ends only the command. The session
+  switches to the window of each new command unless the window on screen is running one.
+- With the `community/xrdp` app on the machine you have your own desktop there, running as
+  your tester account whether or not you are connected. A `--tmux` command opens a terminal
+  attached to the session on it whenever none is attached, and GUI programs started in a
+  `--tmux` window open on it (`--tmux gui -- 'wireshark >/dev/null 2>&1 &'`), within the
+  project scope and the execute allowlist. When you log in later (RDP or the machine's own
+  screen, with a [one-time PIN](#desktop-login-with-a-one-time-pin)) you find the terminals
+  with the commands and their output. Other testers do not see your desktop.
+- `AGENTS.md` gives such a machine a `desktop` line that tells the harness to run every
+  command with `--tmux`, so its work always shows up on your desktop.
+
+### Desktop login with a one-time PIN
+
+Tester accounts have no password, and SSH accepts only certificates. For a desktop login on a
+machine (RDP or the machine's own screen, with a desktop app) you get a one-time PIN for
+your own unix user `bon-<username>`:
+
+```sh
+bononia pin acme-q4-kali-1                      # PIN 042137 for bon-alice on acme-q4-kali-1: one login until 14:35
+bononia pin acme-q4-kali-1 --json               # for harnesses
+```
+
+The panel's machine page has the same as **Desktop PIN**. A PIN has six digits, opens one
+login and expires after 30 minutes (at the project end at the latest); a new PIN replaces
+the previous one, and five wrong PINs
+for your user drop it (get a new one). A running session
+stays when the PIN expires, but every new login (also after a disconnect or a locked
+screen) needs a new PIN. The machine learns a PIN with its next heartbeat. The server keeps
+only an argon2id hash in memory and logs who got a PIN for which machine, never the PIN.
+
+On the machine the agent keeps the open PINs in `/etc/bononia/desktop-pins.json` (root only)
+and checks a login with `bononia-agent desktop-pin`, which desktop apps put into their PAM
+stack:
+
+```
+auth sufficient pam_exec.so quiet expose_authtok /usr/local/bin/bononia-agent desktop-pin
+```
+
+A harness fetches a PIN only when you ask for one (the bononia skill says so).
+
 ### Skills and agent definitions from the panel
 
 Admins write skills and agent definitions for the testers' harnesses on the panel's

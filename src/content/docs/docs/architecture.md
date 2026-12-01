@@ -303,7 +303,7 @@ flowchart LR
     EX["bononia exec / run"] --> AUD
 
     subgraph Server
-        SLOG[("server log<br/>logins, cert issuance, admin actions")]
+        SLOG[("server log<br/>logins, cert issuance, admin actions,<br/>machine state changes")]
     end
     Note["agents send status + AppArmor denials only<br/>plain ssh sessions not logged"]
 ```

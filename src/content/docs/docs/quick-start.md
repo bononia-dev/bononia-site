@@ -146,7 +146,7 @@ it. After a rebuild restart the container; joined machines then upgrade in place
 ```sh
 sh scripts/dev-prepare.sh
 docker compose -f deploy/compose.dev.yaml up --build            # or podman
-bin/bononia login http://127.0.0.1:4221 --insecure-dev -u admin  # password adminadmin
+bin/bononia login http://127.0.0.1:8080 --insecure-dev -u admin  # password adminadmin
 ```
 
 In VS Code, the launch configuration **bononia dev server (compose)** (`.vscode/launch.json`)
@@ -154,14 +154,23 @@ does the same: it runs the task `dev: prepare`, starts the container in a termin
 it when the session ends (`dev: down`); the data stays for the next launch. **bononia dev
 server (compose, reset)** deletes the server's data first (task `dev: reset`): users,
 projects, machines and the SSH CA, so log in again and rejoin VMs. Both read `BONONIA_HOST`
-from `deploy/.env` (not committed, e.g. `BONONIA_HOST=192.168.124.1`) or from the
+and `BONONIA_PORT` from `deploy/.env` (not committed, e.g. `BONONIA_HOST=192.168.124.1`) or from the
 environment VS Code was started in.
 
 - `BONONIA_HOST` (default `127.0.0.1`): the IP of this host that machines and clients use.
-  Port 8080 of the container is published as 4221 on that IP only, so by default the server is
-  reachable from this host alone (an agent installed on the host works). For libvirt VMs use `192.168.124.1`
+  Port 8080 of the container is published as `BONONIA_PORT` (default `8080`) on that IP only,
+  so by default the server is reachable from this host alone (an agent installed on the host works). For libvirt VMs use `192.168.124.1`
   (`virbr0`; libvirt's `default` network must be up when the container starts) and allow
-  4221/tcp there (`sudo firewall-cmd --zone=libvirt --add-port=4221/tcp`).
+  8080/tcp there (`sudo firewall-cmd --zone=libvirt --add-port=8080/tcp`). The server runs
+  without `--public-url`, so install and login commands in the panel use the address you
+  opened it with. `BONONIA_HOST_2` and `BONONIA_HOST_3` publish the port on further IPs
+  (e.g. the Wi-Fi address), for example in `deploy/.env`:
+
+  ```sh
+  BONONIA_PORT=4221
+  BONONIA_HOST=192.168.124.1
+  BONONIA_HOST_2=192.168.1.50
+  ```
 - `BONONIA_TEMPLATES` (default `../bononia-templates`) and `BONONIA_TEMPLATES_REF` (default
   `main`): the server reads commits, not the working tree. Commit a template change and
   restart the server; it syncs at start and every 15 minutes.
@@ -189,14 +198,14 @@ machine upgrades with the same installer, without a new token:
 
 ```sh
 # upgrade in place: replaces bononia-agent, restarts it, keeps the join and the applied state
-curl -fsSL http://<HOST>:4221/install.sh | sh -s -- --url http://<HOST>:4221 --insecure-dev
+curl -fsSL http://<HOST>:8080/install.sh | sh -s -- --url http://<HOST>:8080 --insecure-dev
 
 # start over: undo everything, remove the machine on the server, join again
-curl -fsSL http://<HOST>:4221/install.sh | sh -s -- --url http://<HOST>:4221 --insecure-dev \
+curl -fsSL http://<HOST>:8080/install.sh | sh -s -- --url http://<HOST>:8080 --insecure-dev \
   --clean --token bonj_...
 
 # remove: undo everything and uninstall (also without a server: then the machine stays listed)
-curl -fsSL http://<HOST>:4221/install.sh | sh -s -- --uninstall
+curl -fsSL http://<HOST>:8080/install.sh | sh -s -- --uninstall
 sudo bononia-agent uninstall              # the same, with the installed agent
 sudo bononia-agent status                 # joined? server reachable? key accepted? applied?
 ```

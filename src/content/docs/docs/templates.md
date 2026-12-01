@@ -81,21 +81,25 @@ The sudo entry makes the machine report `ENFORCEMENT limited`. Uninstalling the 
 
 ### Remote desktop
 
-`community/xrdp` installs xrdp, xorgxrdp and XFCE from the distribution. xrdp listens on
-`127.0.0.1:3389` only and accepts a single unprivileged desktop user, `bononia-rdp`, whose
-generated password is in `/var/lib/bononia-xrdp/password`. Tester accounts have no
-password, so they cannot log in over RDP. The install script keeps xrdp stopped until it is
-configured, then enables and starts it. The service declares an `rdp` endpoint:
+`community/xrdp` gives every tester of the project a private XFCE desktop on the machine
+(xrdp, xorgxrdp and XFCE from the distribution). It runs as the tester's own unix user, so
+scope, sudo and audit apply as over SSH, and it keeps running without a viewer: the agents'
+`bononia exec --tmux` terminals and GUI programs are there before the tester logs in (see
+[Watch the harness work](../harness/#watch-the-harness-work)). xrdp listens on `127.0.0.1:3389` only.
+Testers log in as `bon-<username>` with a [one-time PIN](../harness/#desktop-login-with-a-one-time-pin),
+over RDP or, on a machine with lightdm, at its own screen (session "bononia desktop"):
 
 ```sh
 bononia machine install kali-1 community/xrdp
-ssh demo-kali-1 cat /var/lib/bononia-xrdp/password
+bononia pin kali-1                                # one login within 30 minutes
 bononia forward kali-1 desktop                    # rdp://localhost:3389
-xfreerdp /v:localhost:3389 /u:bononia-rdp         # or Remmina
+xfreerdp /v:localhost:3389 /u:bon-alice           # or Remmina; password: the PIN
 ```
 
-The project shares one desktop. Its programs run as `bononia-rdp`, so the per-tester egress
-scope and AppArmor confinement do not apply to them.
+Other testers do not see your desktop. An idle RDP connection is dropped after 15 minutes
+and the screen session ends after 10 minutes without input; the desktop keeps running, and
+the next login needs a new PIN. Upgrading from 1.x removes the shared desktop user
+`bononia-rdp`.
 
 ### Pro templates: Saleae Logic 2 with MCP
 

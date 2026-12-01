@@ -39,6 +39,7 @@ Legend: **done** = implemented with tests on `v2`; **partial** = usable but inco
 | `bononia caps edit` | interactive multi-select (inquire) missing | S |
 | Audit export | `GET /audit` and `bononia audit` exist; no per-project JSON export file (`project export --audit`) | S |
 | Panel | read-only for most project policy fields; admins use the CLI | M |
+| Desktop PINs | server, agent (`bononia-agent desktop-pin`), client (`bononia pin`), panel and `community/xrdp` 2.0.0 (PAM for xrdp-sesman and lightdm) done; not yet tested on a machine; no PAM end-to-end test (IT_CON_013, ST_CON_008) | M |
 | Template repo credentials | stored as plain JSON (`crates/store/src/repos.rs`); encrypt with the CA passphrase or a server key | S |
 
 ## Open – next (in order)
@@ -103,7 +104,7 @@ for that a `command` is enough.
 | `mitmrouter` | service | partial | 1.2.0 installs nmatt0/mitmrouter (git, pinned commit) and mitmproxy (apt); `install` (uninstall hook), `abilities` (sudo), `ports`, `outputs`; wired path tested in a container, the hostapd path not yet on hardware; no `mcp` endpoint; 2.4 GHz WPA2 only |
 | `frida-server` | service | partial | no `install`; endpoint is a raw port, needs a `mcp` endpoint (or `command`s: list processes, run script) to be useful for an LLM |
 | `terminal` | service | partial | `type: terminal` endpoint; no `install` block for `ttyd` |
-| `xrdp` | service | partial | 1.0.0: `type: rdp` endpoint, xrdp/xorgxrdp/XFCE from apt, loopback only, one shared desktop user `bononia-rdp`; not yet tested on a machine; the desktop is outside the per-tester egress scope and confinement |
+| `xrdp` | service | partial | 2.0.0: `type: rdp` endpoint, xrdp/xorgxrdp/XFCE from apt, loopback only; one private desktop per tester as their own unix user (`group:bononia-desktop`), always running (timer, `xrdp-sesrun`), started through the confined login shell; login with a one-time PIN over RDP or at the machine's screen (lightdm session with a TigerVNC view); not yet tested on a machine (ST_WS_006, ST_CON_008); in AppArmor enforce mode the XFCE helpers outside `PATH` must be registered |
 
 Every community template declares `catalog.requirements.arch` (`amd64`, `arm64`).
 
