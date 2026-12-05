@@ -16,6 +16,36 @@ bononia 2: scoped SSH access per project instead of tunneled jobs. Not wire-comp
 
 ### Added
 
+- Agent self-update from the panel: *Update to <version>* on the machine page and *Update N
+  agents* on the machine list (admins) ask a machine to update its agent to the server's
+  version. The server only names the version; the agent downloads its binary from
+  `/download/` and installs it only when `SHA256SUMS` carries a valid SSH signature
+  (`SHA256SUMS.sig`, namespace `bononia-release`) of a key built into the running agent
+  (`crates/agent/keys/release.pub`), `VERSION` and the binary match the signed sums and the
+  version is newer than its own (no downgrades, development builds never update). It keeps
+  the old binary and rolls back when the new agent cannot reach the server five times in a
+  row. Only agents that can update themselves (this release on, with a release key built
+  in) are offered the update; older ones show a hint to re-run `install.sh`. Every request
+  has an id, so *Dismiss* stays dismissed and requesting the same version again retries.
+  REST (additive): `POST`/`DELETE /api/v1/machines/{id}/agent-update`,
+  `Machine.agentUpdateAvailable`, `agentSelfUpdate`, `agentUpdate`, `updateError`. Agent
+  protocol (additive): `HeartbeatResponse.agentUpdate`, `agentUpdateId`,
+  `HeartbeatRequest.updateError`, `updateRequest`, `selfUpdate`. Machine log events `machine.agent_update`,
+  `machine.agent_update_cancel`, `machine.agent_updated`, `machine.agent_update_failed`.
+- Version overview: `GET /api/v1/version` and a *Versions* card on the overview with the
+  server version, the offered agent, the latest bononia release (GitHub release check every
+  12 hours; `--no-release-check`, `BONONIA_NO_RELEASE_CHECK`) and the number of outdated
+  agents and apps. *Needs attention* lists available and failed agent updates.
+- App versions: agents report the installed version and commit of every app
+  (`AppReport.version`, `commit`, additive); the Apps tab shows installed and available
+  version and *Update* / *Update N apps* (`MachineApp.installedVersion`, `installedCommit`,
+  `availableVersion`, additive). An app counts as outdated while the installed version
+  differs from the catalog, also after a failed update.
+- Release signing: `scripts/sign-release.sh`, `make dist SIGN_KEY=<key>`; once
+  `crates/agent/keys/release.pub` lists a key, the release workflow signs with the secret
+  `RELEASE_SIGNING_KEY` and attaches `SHA256SUMS.sig` (until then it publishes unsigned with
+  a warning); `install-server.sh` installs it.
+
 - One-time desktop PINs: `bononia pin <machine> [--json]`, the **Desktop PIN** button on the
   panel's machine page and `POST /api/v1/machines/{machineId}/desktop-pin` (additive) give a
   tester a six-digit PIN for a desktop login (RDP or the machine's own screen) as their own
@@ -393,6 +423,12 @@ bononia 2: scoped SSH access per project instead of tunneled jobs. Not wire-comp
 
 ### Changed
 
+- Harness instructions: the `sudo:` line of a machine in AGENTS.md says to call the allowed
+  paths with `sudo -n <path>`, and the bononia skill has three new rules: `sudo -n` with
+  the full path (a sudo without `-n` waits for a password until the exec times out, also in
+  a `--tmux` window), `bononia run` only for a machine's listed commands, and own machine
+  notes in AGENTS.md outside the generated `<!-- bononia:begin/end -->` section, which
+  `bononia up` and `init` rewrite. Run `bononia skill install` (or `bononia up`) to update.
 - Panel: the project window is chosen as whole days (first and last day, each with a
   "Today" button) instead of date and time; it starts at midnight of the first day and ends at
   midnight after the last day, and lists show the days.

@@ -29,11 +29,15 @@ scope; report those to their maintainers.
 
 The `Threat model` section of `Vision.md` lists what bononia defends against (scope creep by
 testers and harnesses, cross-project access, key material reaching the harness, a leaked
-tester CA, lost laptops, admin lockout, lost loot) and what it does not (testers with sudo,
-`net_admin` or `net_raw`, a malicious admin, a compromised machine or template repo, code run
-through interpreters, certificate revocation before expiry, container machines without
-AppArmor). Reports about the first list are vulnerabilities; reports about the second are
-feature requests unless the documented limit is not shown to the admin.
+tester CA, lost laptops, admin lockout, lost loot, a compromised server pushing code through
+agent updates) and what it does not (testers with sudo, `net_admin` or `net_raw`, a
+malicious admin, a compromised machine or template repo, a compromised server beyond agent
+updates, code run through interpreters, certificate revocation before expiry, container
+machines without AppArmor). Reports about the first list are vulnerabilities; reports about
+the second are feature requests unless the documented limit is not shown to the admin.
+
+Agent updates are verified on the machine against release keys compiled into the agent
+(SSH signatures, `ssh-keygen -Y sign`, Ed25519); keep the release signing key offline.
 
 ## Known advisories
 

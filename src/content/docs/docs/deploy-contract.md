@@ -18,6 +18,7 @@ Server (unauthenticated, read-only):
 | `GET /download/bononia-server-<os>-<arch>` | the server binary (for `install-server.sh --from`) |
 | `GET /download/SHA256SUMS` | `sha256sum` format: `<hex>  <file>` |
 | `GET /download/VERSION` | the version of these binaries; the server only starts when it is its own |
+| `GET /download/SHA256SUMS.sig` | optional SSH signature of `SHA256SUMS` (namespace `bononia-release`); agents update themselves only from a signed directory |
 | `GET /download/<version>/<file>` | optional, pinned releases for `install.sh --version` |
 
 - The download dir is set with `--download-dir` or env `BONONIA_DOWNLOAD_DIR` (the image uses
@@ -56,4 +57,4 @@ Agent:
 | `bononia-agent.service` | agent unit (also embedded in `install.sh`) |
 | `bononia-server.service` | server unit |
 | `Containerfile` | multi-arch distroless server image with the download dir |
-| `download-dir.sh` | assembles the binaries, `SHA256SUMS`, `VERSION` and the installers for `/download/` |
+| `download-dir.sh` | assembles the binaries, `SHA256SUMS` (binaries and `VERSION`), `VERSION` and the installers for `/download/`; `scripts/sign-release.sh` signs it |

@@ -269,7 +269,24 @@ flowchart LR
     CHK -- yes --> DS["desired state"]
     DS --> AG["agent installs (native runtime)"]
     AG --> BINS["binaries → capabilities (auto)"]
-    AG --> RPT["reports version + service state"]
+    AG --> RPT["reports installed version + commit"]
+```
+
+### Updates
+
+```mermaid
+sequenceDiagram
+    participant Admin
+    participant Server
+    participant Agent
+    Admin->>Server: POST /machines/{id}/agent-update
+    Agent->>Server: heartbeat (agentVersion)
+    Server-->>Agent: agentUpdate = X.Y.Z (a version, no code)
+    Agent->>Server: GET /download/SHA256SUMS, .sig, VERSION, bononia-agent-linux-<arch>
+    Note over Agent: verify signature with the built-in release key,<br/>sums, VERSION = X.Y.Z > own version,<br/>new binary --version
+    Agent->>Agent: keep .prev, rename, exit (systemd restarts)
+    Agent->>Server: heartbeat (agentVersion X.Y.Z) → request cleared
+    Note over Agent: 5 failed polls after the update → restore .prev
 ```
 
 ```mermaid

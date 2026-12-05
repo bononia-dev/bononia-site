@@ -41,6 +41,8 @@ Legend: **done** = implemented with tests on `v2`; **partial** = usable but inco
 | Panel | read-only for most project policy fields; admins use the CLI | M |
 | Desktop PINs | server, agent (`bononia-agent desktop-pin`), client (`bononia pin`), panel and `community/xrdp` 2.0.0 (PAM for xrdp-sesman and lightdm) done; not yet tested on a machine; no PAM end-to-end test (IT_CON_013, ST_CON_008) | M |
 | Template repo credentials | stored as plain JSON (`crates/store/src/repos.rs`); encrypt with the CA passphrase or a server key | S |
+| Self-update | agent self-update from the panel with signed releases, rollback and version overview done; `bononia update` for the client missing (SWR_DEP_020); no release key is in `crates/agent/keys/release.pub` yet, so releases are published unsigned and agents cannot update themselves until one is added | S |
+| Server still root on machines | signed releases close the agent update path, but app templates and install scripts come unsigned from the server and the server holds the SSH CAs and renders the admin user's `sudo ALL`; move the admin CA off the server or make admin sudo local-only | L |
 
 ## Open – next (in order)
 
@@ -68,7 +70,8 @@ Not planned: a certificate kill switch (KRL). Access ends with the certificate (
 |---|---|
 | Windows client: named-pipe ssh-agent (`crates/client/src/sshagent.rs` is unix-only), PowerShell installer, `ssh_config` paths | L |
 | Token in the OS keyring (Linux Secret Service, Windows Credential Manager) instead of `~/.config/bononia` | S |
-| `bononia update` with signed binaries and downgrade refusal | M |
+| `bononia update` (client) with signed binaries and downgrade refusal; the agent self-update from the panel is done | S |
+| Signed templates: per-repo signing keys trusted on the machine (keys set at join, not by the server), agent verifies `SHA256SUMS` + signature before installing, refuses downgrades | M |
 | Resource limits per tester (systemd slices) | S |
 | Download quota for `run` outputs and `sync` (a machine can fill the tester's disk) | S |
 | AppArmor `strict` mode: confine interpreters so the execute allowlist becomes a boundary; per-app profiles from `abilities`; profile for the agent | L |

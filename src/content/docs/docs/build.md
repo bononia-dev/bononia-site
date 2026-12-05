@@ -27,6 +27,24 @@ from exactly those binaries, and creates a GitHub release with the binaries (`bo
 and the installers attached. The release notes are the tag's section of [`CHANGELOG.md`](https://github.com/bononia-dev/bononia-main/blob/main/CHANGELOG.md)
 ([Keep a Changelog](https://keepachangelog.com/en/1.1.0/)); the workflow fails without one.
 
+Releases are signed for the agents' self-update: `SHA256SUMS` (over the binaries and
+`VERSION`) gets an SSH signature `SHA256SUMS.sig` (namespace `bononia-release`), made with
+the repository secret `RELEASE_SIGNING_KEY`. The matching public key is compiled into every
+agent from `crates/agent/keys/release.pub`. While that file lists no key, the workflow
+publishes the release unsigned with a warning (agents then update with `install.sh`); once
+it lists one, the workflow fails when the secret is missing or does not match. Set it up
+once, offline:
+
+```sh
+ssh-keygen -t ed25519 -C bononia-release -f bononia-release   # keep the private key offline
+cat bononia-release.pub >> crates/agent/keys/release.pub        # commit; agents built from now on trust it
+gh secret set RELEASE_SIGNING_KEY < bononia-release
+make dist SIGN_KEY=bononia-release                              # local signed build (scripts/sign-release.sh)
+```
+
+Agents built before a key was added cannot verify updates; upgrade them once with
+`install.sh`.
+
 ```sh
 # move the [Unreleased] entries to "## [1.4.2] - YYYY-MM-DD" and update the links at the bottom
 git commit -am "Release 1.4.2"

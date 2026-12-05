@@ -216,7 +216,7 @@ $ bononia up -- claude</noscript></pre>
 
     <div class="steps">
       <div class="reveal"><b>Server</b><span>One command on a systemd host, or the container image. A self-signed certificate works: agents and clients pin its fingerprint, and every command the server prints already carries it.</span></div>
-      <div class="reveal"><b>Machines</b><span>Linux VMs, hosts and boards on amd64 or arm64: dev boxes, test rigs, CI runners, Kali. The installer checks <code>bononia-agent</code> against <code>SHA256SUMS</code> before it joins.</span></div>
+      <div class="reveal"><b>Machines</b><span>Linux VMs, hosts and boards on amd64 or arm64: dev boxes, test rigs, CI runners, Kali. The installer checks <code>bononia-agent</code> against <code>SHA256SUMS</code> before it joins. Later updates come from the panel: the agent installs only releases signed by a key built into it, so the server cannot push an agent binary.</span></div>
       <div class="reveal"><b>Clients</b><span>Linux laptops and CI runners. The client installs without root, users or services; a one-time pairing command logs it in without typing a password.</span></div>
     </div>
   </div>

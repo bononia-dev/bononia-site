@@ -89,3 +89,35 @@ printed `curl` commands pin the server's key (`--pinnedpubkey`). Certificates fr
 are verified normally and never pinned, so renewals keep working. `bononia login` without
 `--fingerprint` shows the fingerprint of a self-signed server and pins it once you confirm
 that it matches.
+
+### Updates
+
+The server is updated by whoever runs it: pull the new image, or run `install-server.sh`
+again (it also installs the release signature). The panel's overview shows the server
+version and, unless the server runs with `--no-release-check` (`BONONIA_NO_RELEASE_CHECK`),
+the latest bononia release from GitHub, checked at start and every 12 hours.
+
+Machines and apps update from the panel, and the server never sends code to a machine:
+
+- **Agents.** The server offers its own version when its download directory is a signed
+  release (`SHA256SUMS.sig`). Machines with an older agent show *<version> available*;
+  *Update to <version>* on the machine page (or *Update N agents* on the machine list,
+  admins only; `POST /api/v1/machines/{id}/agent-update`, `DELETE` withdraws) puts the
+  version and a request id into the next heartbeat response. Only agents that report they
+  can update themselves (this release or later, with a release key built in, no dry run)
+  get the button; the others show a hint to re-run `install.sh`. The agent downloads `SHA256SUMS`, its
+  signature, `VERSION` and its binary from `/download/` and installs it only when the
+  signature verifies against the key built into the running agent, `VERSION` and the binary
+  match the signed sums, the version is the requested one and newer than its own, and the
+  new binary reports it. It keeps the old binary as `bononia-agent.prev`, exits and systemd
+  starts the new one. When the new agent cannot reach the server five polls in a row, it
+  restores the old binary. A refusal or rollback appears on the machine page and in the
+  machine log; *Dismiss* hides it, and requesting the same version again retries (a new
+  request id). Development builds never update themselves.
+- **Apps.** The Apps tab shows the version (and commit) the agent installed and the catalog
+  version when it differs from the installed one, also after a failed update; *Update* (or *Update N apps*) reinstalls the app at the catalog version. Templates are
+  not signed: the agent installs what the server's catalog provides (see
+  [Install scripts](../templates/#install-scripts)).
+
+`GET /api/v1/version` returns the server version, the offered agent version, the latest
+release and the number of outdated agents and apps.
