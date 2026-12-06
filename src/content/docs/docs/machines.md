@@ -23,6 +23,7 @@ curl -fsSL https://<server>/install.sh | sh -s -- --url https://<server> --token
 | `--no-deps` | do not install missing `openssh-server`, `sudo` and `nftables` packages (apt-get) |
 | `--fingerprint HEX` | SHA-256 of a self-signed server certificate (checked with openssl, then pinned) |
 | `--connect-host H` | where clients reach this machine (default: the address towards the server) |
+| `--hardware LEVEL` | most hardware the machine reports: `full` (default), `basic` (no MAC addresses or serial numbers), `off`; the server can only lower it (or env `BONONIA_HARDWARE`) |
 | `--version V` | install release `V` from `/download/V/` instead of the server's own version |
 | `--bin-dir DIR` | where to put `bononia-agent` (default `/usr/local/bin`) |
 | `--no-join` | install only the binary |
@@ -98,6 +99,23 @@ Every machine reports its hardware with the heartbeat: CPU, GPUs, disks and file
 network interfaces with link state, speed and traffic, USB devices and serial ports
 (identifiers and state only). The machine page shows it; `bononia machines --json` includes
 it.
+
+How much hardware a machine shares is limited on both sides; the stricter limit applies and
+the server never raises a machine's own:
+
+| Level | Reported | Diagram |
+|---|---|---|
+| `full` (default) | everything | complete |
+| `basic` | no MAC addresses, USB serial numbers or `/dev/serial/by-id` names | connectors by interface or tty name and USB ids still link; `serial:` connectors warn |
+| `off` | no hardware (CPU count, memory and disk usage as before) | machine without ports; connectors warn |
+
+```sh
+bononia-agent join <url> --token bonj_... --hardware basic   # the machine owner (agent.yaml: hardware)
+bononia-server --hardware basic                                # the whole server (BONONIA_HARDWARE)
+bononia project update acme --hardware off                     # one project (policy, also in the panel)
+```
+
+The machine page shows the level in use and whether the machine or the server limits it.
 
 Which interface of a device under test (DUT) is wired to which machine port belongs to the
 project, so it lives in the project repository as `.bononia/bench.yaml`

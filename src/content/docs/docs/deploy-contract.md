@@ -35,7 +35,7 @@ Server (unauthenticated, read-only):
 
 Agent:
 
-- `bononia-agent join <url> --token bonj_... [--fingerprint H] [--connect-host H] [--insecure-dev]`
+- `bononia-agent join <url> --token bonj_... [--fingerprint H] [--connect-host H] [--hardware full|basic|off] [--insecure-dev]`
   runs as root. It writes `/etc/bononia/machine.key` and the sshd host key, and may also write
   `/etc/systemd/system/bononia-agent.service`. If it does not, `install.sh` installs
   `deploy/bononia-agent.service`; keep the two in sync.

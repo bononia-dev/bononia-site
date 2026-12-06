@@ -36,6 +36,17 @@ bononia 2: scoped SSH access per project instead of tunneled jobs. Not wire-comp
   rates), USB devices (without hubs) and serial ports (by-id name, USB port) with every
   heartbeat; the machine page shows them in a *Hardware* card and `bononia machines --json`
   includes them. Agent protocol and REST (additive): `MachineReport.hardware`.
+- Hardware reporting level: `full` (default), `basic` (no MAC addresses, USB serial numbers
+  or `/dev/serial/by-id` names) or `off` (no hardware). The machine owner sets it with
+  `bononia-agent join --hardware <level>` (env `BONONIA_HARDWARE`, `install.sh --hardware`;
+  `hardware:` in `agent.yaml`), admins with `bononia-server --hardware <level>` (env
+  `BONONIA_HARDWARE`) and per project (policy field `hardware`, `bononia project
+  create|update --hardware`, panel project form). The stricter level applies: the agent
+  reports at it, the server never raises a machine's level and drops what exceeds its own
+  before storing. The machine page shows the level and who limits it; the topology diagram
+  marks the machine and explains connectors it cannot match. Agent protocol and REST
+  (additive): `DesiredState.hardware`, `MachineReport.hardwareLevel`, `Machine.hardwareLimit`,
+  `ProjectPolicy.hardware`.
 - Agent self-update from the panel: *Update to <version>* on the machine page and *Update N
   agents* on the machine list (admins) ask a machine to update its agent to the server's
   version. The server only names the version; the agent downloads its binary from

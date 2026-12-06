@@ -47,6 +47,14 @@ session, no network sources) and is frameable by the panel only; the bench file 
 names it renders are escaped. Use `bononia bench render --redact` (or `?redact=true`) for
 diagrams that leave the project.
 
+A machine's owner limits what leaves the machine with `hardware: basic` (no identifiers) or
+`hardware: off` in `agent.yaml` (`join --hardware`); with `off` the agent does not read the
+hardware at all. The server's limit (`--hardware`, project policy) can only lower that level:
+the agent applies the stricter of both, keeps the server's last limit across restarts, and
+the server drops whatever exceeds its own limit before storing a heartbeat. When the server
+lowers its limit, one heartbeat may still leave the machine at the previous level until the
+agent has fetched the new state; the server does not store the excess.
+
 ## Known advisories
 
 None.
