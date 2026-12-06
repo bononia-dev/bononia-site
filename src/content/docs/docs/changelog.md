@@ -16,6 +16,26 @@ bononia 2: scoped SSH access per project instead of tunneled jobs. Not wire-comp
 
 ### Added
 
+- Test bench topology: a project's `.bononia/bench.yaml` (in the project repository, schema
+  `schemas/bench.schema.json`) names its devices under test, their interfaces (ethernet,
+  uart, can, usb, jtag, swd, ...) and the machine port each is wired to (`eth1`, `ttyUSB0`,
+  `usb:<vid>:<pid>`, `usb:<bus>-<port>`, `serial:<by-id name>`). `bononia bench check`,
+  `push`, `show`, `rm` and `render` (self-contained HTML, `--svg`, `--redact`, offline with
+  `--machines` from `bononia machines --json`). The project page has a *Test bench* tab with
+  the diagram: machines with hardware, ports and usage, devices and links, animated by live
+  link state and traffic; zoom, pan, search and drag; open, download or download redacted.
+  The same inputs render the same bytes, so the file can be committed as documentation. New
+  crate `bononia-topology`. REST (additive): `GET`/`PUT`/`DELETE
+  /api/v1/projects/{slug}/bench` (push: admins and the project's testers, permission
+  `bench.manage`), `GET /api/v1/projects/{slug}/topology.html` (sandboxed by its
+  Content-Security-Policy, frameable by the panel only), `GET
+  /api/v1/projects/{slug}/topology/live`, event `bench.updated`, audit `bench.update` and
+  `bench.delete`. Archiving a project deletes its bench.
+- Hardware inventory: the agent reports CPU model and clock, GPUs, block devices,
+  filesystems, network interfaces (kind, MAC, driver, link state, speed, byte counters and
+  rates), USB devices (without hubs) and serial ports (by-id name, USB port) with every
+  heartbeat; the machine page shows them in a *Hardware* card and `bononia machines --json`
+  includes them. Agent protocol and REST (additive): `MachineReport.hardware`.
 - Agent self-update from the panel: *Update to <version>* on the machine page and *Update N
   agents* on the machine list (admins) ask a machine to update its agent to the server's
   version. The server only names the version; the agent downloads its binary from

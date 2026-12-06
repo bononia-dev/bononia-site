@@ -39,6 +39,14 @@ the second are feature requests unless the documented limit is not shown to the 
 Agent updates are verified on the machine against release keys compiled into the agent
 (SSH signatures, `ssh-keygen -Y sign`, Ed25519); keep the release signing key offline.
 
+The heartbeat carries hardware identifiers (MAC addresses, USB serial numbers,
+`/dev/serial/by-id` names) that project members see on the machine page and in the test
+bench diagram. The diagram (`/api/v1/projects/{slug}/topology.html`) is served with
+`Content-Security-Policy: sandbox allow-scripts` (an opaque origin without the panel
+session, no network sources) and is frameable by the panel only; the bench file and machine
+names it renders are escaped. Use `bononia bench render --redact` (or `?redact=true`) for
+diagrams that leave the project.
+
 ## Known advisories
 
 None.
