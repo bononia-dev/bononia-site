@@ -17,6 +17,20 @@ packages: [aircrack-ng, iw]      # every discovered binary of these packages
 paths: [/usr/sbin/iw]            # absolute paths, always added
 ```
 
+### Quick start commands
+
+`quickstart` lists one-line client commands to copy and paste for an installed app. The
+machine's Apps tab in the panel shows them with a copy button, and `bononia caps <machine>`
+prints them, with `{{machine}}` (the only placeholder) replaced by the machine's alias
+`<project>-<machine>`. REST: `quickstart` in `GET /api/v1/machines/{id}/apps` and in the
+capability view.
+
+```yaml
+quickstart:
+  - title: Open your desktop (new PIN, RDP client logged in)
+    command: bononia forward {{machine}} desktop --open
+```
+
 ### Architectures
 
 `catalog.requirements.arch` lists the machine architectures a template is available for, in
@@ -91,6 +105,12 @@ over RDP or, on a machine with lightdm, at its own screen (session "bononia desk
 
 ```sh
 bononia machine install kali-1 community/xrdp
+bononia forward acme-kali-1 desktop --open        # the template's quick start: PIN, forward, RDP client
+```
+
+Step by step, for another RDP client:
+
+```sh
 bononia pin kali-1                                # one login within 30 minutes
 bononia forward kali-1 desktop                    # rdp://localhost:3389
 xfreerdp /v:localhost:3389 /u:bon-alice           # or Remmina; password: the PIN

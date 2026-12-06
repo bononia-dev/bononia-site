@@ -194,7 +194,9 @@ environment VS Code was started in.
 ### Iterate on a machine
 
 The server only serves binaries of its own build (`download/VERSION`), so after a rebuild a
-machine upgrades with the same installer, without a new token:
+machine upgrades with the same installer, without a new token. The panel shows this command
+with the server's address filled in on the Join tokens page and under *Agent* on each
+machine page (*Upgrade in place*):
 
 ```sh
 # upgrade in place: replaces bononia-agent, restarts it, keeps the join and the applied state

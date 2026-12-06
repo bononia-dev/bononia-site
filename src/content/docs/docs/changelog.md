@@ -16,6 +16,27 @@ bononia 2: scoped SSH access per project instead of tunneled jobs. Not wire-comp
 
 ### Added
 
+- Quick start commands: templates may declare `quickstart` (title and a one-line client
+  command with `{{machine}}` for the machine's alias). The machine's Apps tab in the panel
+  shows them with a copy button and `bononia caps <machine>` prints them under *Quick start*.
+  REST (additive): `quickstart` (`AppQuickstart`: template, title, command) in
+  `GET /api/v1/machines/{machineId}/apps` and in the capability view, with `{{machine}}`
+  as `<project>-<machine>` (`admin-<machine>` without a project). Control, zero-width and
+  text direction characters are refused. Servers before this release skip templates that use
+  the field.
+- `bononia forward <machine> <endpoint> --open` starts the local client: for an RDP
+  endpoint it creates a desktop PIN, waits until the machine has applied the state that
+  carries it and starts FreeRDP logged in with it (else Remmina; `rdp://` on macOS, `mstsc`
+  with `cmdkey` on Windows) and ends the forward when FreeRDP or `mstsc` exits; web and web
+  terminal endpoints open in the browser, VNC endpoints in `vncviewer`. Without a PIN (admins,
+  inactive project) the client starts without a login; problems are warnings and the forward
+  keeps running. REST (additive): `stateVersion` in the `POST
+  /api/v1/machines/{machineId}/desktop-pin` response, the desired state version that carries
+  the PIN.
+- The panel shows the command that upgrades a joined machine in place (`install.sh` without
+  a token, with this server's address, fingerprint and `--insecure-dev` as configured) on the
+  Join tokens page and under *Agent* on the machine page. REST (additive): `upgradeCommand`
+  in `GET /api/v1/version` when the server serves `install.sh`.
 - Test bench topology: a project's `.bononia/bench.yaml` (in the project repository, schema
   `schemas/bench.schema.json`) names its devices under test, their interfaces (ethernet,
   uart, can, usb, jtag, swd, ...) and the machine port each is wired to (`eth1`, `ttyUSB0`,

@@ -111,6 +111,20 @@ auth sufficient pam_exec.so quiet expose_authtok /usr/local/bin/bononia-agent de
 
 A harness fetches a PIN only when you ask for one (the bononia skill says so).
 
+For RDP, one command does it all: it creates a PIN, waits until the machine has it, forwards
+the desktop and starts the RDP client logged in with the PIN:
+
+```sh
+bononia forward acme-q4-kali-1 desktop --open
+```
+
+On Linux it starts FreeRDP (`xfreerdp3`, `xfreerdp`, `sdl-freerdp3`, `sdl-freerdp`), else
+Remmina (enter the printed PIN). On macOS it opens the `rdp://` handler, and on Windows it
+runs `mstsc` with the PIN stored by `cmdkey` until `mstsc` exits. There is no macOS or Windows
+build of the client yet. Closing FreeRDP or `mstsc` ends the forward. With `--open`, a web
+or web terminal endpoint opens in the browser and a VNC endpoint in `vncviewer`. Without a
+PIN (admins, a project that is not active) the client starts without a login.
+
 ### Skills and agent definitions from the panel
 
 Admins write skills and agent definitions for the testers' harnesses on the panel's
