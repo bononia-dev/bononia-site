@@ -569,6 +569,12 @@ updated.
 
 ### Changed
 
+- `community/herdr-omp` installs and uninstalls like any other app (panel *Install app*,
+  `PUT`/`DELETE /api/v1/machines/{id}/apps/community/herdr-omp`) instead of answering `409`.
+  Both need machine management (admins), as with the agent-installation endpoint:
+  installing enables the machine's agent installation at the catalog version without attach
+  keys (a repeated install keeps an active one), and uninstalling revokes it.
+
 - A `service` template may declare `endpoints: []` for an app reached over SSH instead of a
   port; it must then have `quickstart` commands.
 - The Herdr+OMP installation settings are named `bootstrap_token`, `server_url` and `tls_pin`

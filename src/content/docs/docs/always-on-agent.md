@@ -8,8 +8,9 @@ local model server. The runtime runs as the dedicated, non-root `herdr-agent` ac
 
 ## Install
 
-The host must already be assigned to an active project. In the machine panel, use
-**Install Herdr + OMP** in the *Always-on agent* card, or run:
+The host must already be assigned to an active project, and only admins can install it. In
+the machine panel, use **Install Herdr + OMP** in the *Always-on agent* card, install
+`community/herdr-omp` like any other app, or run:
 
 ```sh
 bononia machine agent enable <machine>
