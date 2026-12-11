@@ -8,7 +8,11 @@ The default template repo is
 [`bononia-dev/bononia-templates`](https://github.com/bononia-dev/bononia-templates)
 (`--default-repo-url`; builtin name `community`, so ids look like
 `community/tshark`). Its layout is `templates/<template>/template.yaml`, validated against
-`schemas/template.schema.json` and `crates/capability`. Repos may also ship capability
+`schemas/template.schema.json` and `crates/capability`. `make templates-check` reads the
+checkouts in `TEMPLATE_REPOS` (default `../bononia-templates ../bononia-templates-pro`) the
+way a server sync does and fails on any invalid template; run it before pushing a template
+repo. A `service` whose app opens no port (it is reached over SSH, like `herdr-omp`) declares
+`endpoints: []` and must then have `quickstart` commands. Repos may also ship capability
 presets as `presets/<name>.yaml`:
 
 ```yaml
@@ -20,8 +24,9 @@ paths: [/usr/sbin/iw]            # absolute paths, always added
 ### Quick start commands
 
 `quickstart` lists one-line client commands to copy and paste for an installed app. The
-machine's Apps tab in the panel shows them with a copy button, and `bononia caps <machine>`
-prints them, with `{{machine}}` (the only placeholder) replaced by the machine's alias
+machine's Apps tab in the panel groups them under the app's name, collapsed by default, with
+a copy button for each command; `bononia caps <machine>` prints them with `{{machine}}` (the
+only placeholder) replaced by the machine's alias
 `<project>-<machine>`. REST: `quickstart` in `GET /api/v1/machines/{id}/apps` and in the
 capability view.
 
@@ -31,13 +36,49 @@ quickstart:
     command: bononia forward {{machine}} desktop --open
 ```
 
+### Icons and the catalog
+
+`catalog.icon` links the app's icon: an `https` URL, typically the upstream project's
+official logo at a pinned commit (never a copy in the template repo).
+
+```yaml
+catalog:
+  description: Template-based vulnerability scanner
+  tags: [web, vulnerability, scanner]
+  icon: https://raw.githubusercontent.com/projectdiscovery/nuclei/<commit>/static/nuclei-logo.png
+```
+
+The panel's catalog shows each template repo under its name as a grid of cards with the
+icon, name, short description and tags; the search field (all words in id, name, description
+or tags), the kind, repo and tag selectors and a click on a card's tag filter the cards
+without reloading, and the filter stays in the page address. Use tags as topics (`web`,
+`firmware`, `wifi`, ...) so apps can be found by them.
+
+Install an app straight from its card: *Install…* asks for a machine (only machines assigned to
+a project whose architecture the template supports) and installs it there; viewers get no
+button. The *Machine* selector picks a machine for the page: it selects the machine's
+architecture in the *Architecture* filter, hides apps for other architectures and marks apps
+already on that machine as *installed*. The *Install app* button on a machine's Apps tab opens
+the catalog this way (`#/catalog?machine=<id>&arch=<arch>`). The usual rules apply: testers
+install only on machines of their projects and only templates the project allows.
+
+Browsers never load the icon from its host. On the first request of
+`GET /api/v1/catalog/{repo}/{template}/icon` the server fetches the link (HTTPS only, public
+addresses only, also after each of at most three redirects, without a proxy, 10 seconds,
+256 KiB), keeps it only when its content is a PNG, JPEG, GIF, WebP or SVG image and stores
+it in `<data-dir>/icons/` under the SHA-256 of the link; later requests, and a changed link,
+are served from there or fetched anew. A link that fails is not fetched again for an hour.
+Icons are served with the detected type, `X-Content-Type-Options: nosniff` and a sandboxing
+Content-Security-Policy. `--no-icon-fetch` (`BONONIA_NO_ICON_FETCH`, for servers without
+internet access) serves cached icons only; cards without an icon show none.
+
 ### Architectures
 
 `catalog.requirements.arch` lists the machine architectures a template is available for, in
 the names machines report (`amd64`, `arm64`, `386`, `arm`, `ppc64`, `riscv64`, `s390x`,
 `loongarch64`). Without it, a template is available everywhere. Installing it on a machine of
-another architecture fails with 409. The panel's catalog shows the architectures, and the
-machine's install dialog offers only templates that fit.
+another architecture fails with 409. A template's page in the panel's catalog shows the
+architectures, and the machine's install dialog offers only templates that fit.
 
 ```yaml
 catalog:
@@ -50,7 +91,8 @@ catalog:
 ### Install scripts
 
 `install.native.script` names a script in the template directory. The agent runs it as root
-after the apt packages, with `BONONIA_APP_DIR` set to the app's directory
+after the apt packages and after writing the app's settings (`settings.env` and setting
+files), with `BONONIA_APP_DIR` set to the app's directory
 (`/var/lib/bononia/apps/<repo>_<template>`), on the first install and on every version
 change, so it must be idempotent. Apps are installed with the prompt defaults; a script gets
 no answers.
@@ -60,6 +102,85 @@ A script that leaves more than packages behind (systemd units, users, files) wri
 packages, when the app is uninstalled or the machine is removed (not with `--keep-apps`). The
 hook must be a regular file owned by root that nobody else can write; otherwise it is not run,
 the app stays installed and the machine reports the error.
+
+### Compose apps
+
+Apps that ship as a Docker Compose project (several services, images built from their repo)
+use `install.runtime: compose`. The template names the upstream repo and a pinned commit;
+nothing of the app is copied into the template repo:
+
+```yaml
+install:
+  runtime: compose
+  native:
+    apt: [git, docker.io, docker-compose]   # Docker Compose 2.24.4 or newer
+    script: install.sh                      # optional: prepare .env etc. in $BONONIA_APP_DIR/src
+  compose:
+    git: https://github.com/ander1044/wairz.git
+    commit: cba0a51bb7839f658dcb549857587e24c07997e9   # full hash, verified after checkout
+    file: docker-compose.yml
+    project: wairz                          # optional, default the template name
+    keep: [emulation/kernels]               # data below the source, kept across commits
+    publish:
+      - { service: frontend, target: 3000, port: 3000 }
+```
+
+The agent installs the apt packages, fetches exactly that commit into
+`$BONONIA_APP_DIR/src` (moving the `keep` paths of the previous checkout into the new one;
+everything else in `src/` is replaced, and a `keep` path through a symlink fails the app),
+writes the settings, runs the install script, and refuses the app when Docker Compose is
+older than 2.24.4 or a service uses `network_mode: host`. It writes
+`$BONONIA_APP_DIR/compose.bononia.yaml`, an override that removes every published port of the
+upstream file and publishes only `publish` on `127.0.0.1:<port>` (declare them as endpoints and
+reach them with `bononia forward`), builds the project and runs it from
+`bononia-compose-<project>.service` (enabled at boot). The install script and the
+reconfigure hook get `BONONIA_COMPOSE_UNIT` and `BONONIA_COMPOSE_PROJECT`, so a hook restarts
+the project with `systemctl restart "$BONONIA_COMPOSE_UNIT"`. Removing the app disables the unit and runs `docker compose down
+--volumes --rmi local`, deletes the images the project built, then runs the native removal
+(uninstall hook, packages, directory). Compose apps need systemd.
+
+Containers run as root behind Docker's own forwarding rules, so their traffic is outside the
+per-tester egress scope: on a project with a scope the machine's enforcement is `limited`
+with a reason naming each compose app. Projects that mount the Docker socket (like wairz) are
+root-equivalent on the machine; use a dedicated machine or VM.
+
+### Settings and secrets
+
+A template may declare settings that admins change on the server after the app is installed:
+
+```yaml
+install:
+  native:
+    script: install.sh
+    reconfigure: bin/reconfigure   # optional; below $BONONIA_APP_DIR, written by install.sh
+settings:
+  - { name: endpoint, description: Service URL, default: "https://scanner.local", env: SERVICE_URL }
+  - { name: api_key, description: PDCP API key, secret: true, env: PDCP_API_KEY }
+  - { name: config, description: Scan profile, file: conf/profile.yaml, default: "rate: 100\n" }
+```
+
+Each setting has a lower-case `name` and exactly one target: an environment variable written to
+`$BONONIA_APP_DIR/settings.env` (shell-quoted, `set -a; . settings.env`) or a file below the app
+directory (not `install.sh`, `uninstall.sh`, `settings.env` or the reconfigure hook).
+Installing the app creates the settings with their defaults; updating it keeps the
+current values, adds new settings and drops removed ones and resets a setting
+whose `secret` flag changed to its new default; uninstalling deletes them. There is
+no history: a change overwrites the value.
+
+Only admins list, change and reveal settings (the **Settings** button of an app on the
+machine's Apps tab, or `/api/v1/machines/<id>/apps/<repo>/<template>/settings`). Secret values
+are encrypted (AES-256-GCM) with a key the server creates once in `<data-dir>/app-settings.key`
+(mode 0600; back it up with the database, without it the secrets are lost), are never part of
+an app listing and are shown only through an explicit, audited reveal. Audit records name the
+settings, never their values.
+
+A change moves the app to pending and changes the machine's desired state. The agent writes the
+files (mode 0640, owned by root) and, for an app that was already installed, runs the
+`reconfigure` executable with `BONONIA_APP_DIR` and `BONONIA_SETTINGS_FILE` set; it must be a
+regular file owned by root that nobody else can write. Without a hook only the files change. A
+failure marks the app failed and the agent retries with its next poll. Anyone who can run
+commands as the app's user on the machine can read its secrets there; they never reach the
+workspace.
 
 ### Template repo on the server host (development)
 

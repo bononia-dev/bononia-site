@@ -23,7 +23,7 @@ export default defineConfig({
         },
         {
           label: 'Guides',
-          items: ['docs/server', 'docs/machines', 'docs/client', 'docs/harness', 'docs/templates'],
+          items: ['docs/server', 'docs/machines', 'docs/client', 'docs/harness', 'docs/always-on-agent', 'docs/templates'],
         },
         {
           label: 'Reference',

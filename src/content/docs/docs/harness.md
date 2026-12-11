@@ -15,9 +15,10 @@ bononia up -- claude                           # connect in the background, star
 
 - `bononia init [project]` writes `.bononia/workspace.yaml` (project, server, skills
   directories, harness command; no secrets), the generated `AGENTS.md` section and the skills
-  (`--harness agents|claude|kilo|copilot`, `--dir <path>`; default `.agents/skills` and
-  `.claude/skills`; `copilot` writes to `.github/skills`). Run it again in the workspace to
-  refresh both.
+  in `.agents/skills` (`--dir <path>` adds another skills directory). bononia writes no
+  harness-specific folders (`.claude`, `.kilo`, `.github`): the `AGENTS.md` section tells the
+  harness to copy or convert the skills and agents into its own folder if it does not read
+  `.agents`. Run it again in the workspace to refresh both.
 - Every command run anywhere below the workspace uses its project (before the default of
   `bononia use`; `--project` and `BONONIA_PROJECT` still win) and keeps
   `.bononia/audit.jsonl`, `loot/`, `outputs/` and `runs/` in the workspace root (`-w`
@@ -50,7 +51,7 @@ bononia connect acme-q4                        # keep running; renews the certif
 ssh acme-q4-kali-1                              # or scp, rsync, any harness
 bononia exec acme-q4-kali-1 -- nmap -sV 10.10.0.5   # logged in .bononia/audit.jsonl
 bononia caps kali-1 --json                     # what the harness may run there
-bononia skill install                          # skills only (--harness kilo, --dir <path>)
+bononia skill install                          # skills only (.agents/skills; --dir <path>)
 ```
 
 ### Watch the harness work
@@ -133,14 +134,11 @@ harness when to use it, the Markdown body (editor with preview) and optionally t
 applies to (none: every project). The REST API is `/api/v1/harness-docs` (admins) and
 `/api/v1/projects/<slug>/harness-docs` (members).
 
-The client writes them into the workspace for each harness of the workspace:
-
-| Harness | Skills | Agent definitions |
-|---|---|---|
-| `agents` | `.agents/skills/<name>/SKILL.md` | – |
-| `claude` | `.claude/skills/<name>/SKILL.md` | `.claude/agents/<name>.md` |
-| `kilo` | `.kilo/skills/<name>/SKILL.md` | `.kilo/agent/<name>.md` |
-| `copilot` | `.github/skills/<name>/SKILL.md` | `.github/agents/<name>.agent.md` |
+The client writes them into the harness-neutral `.agents` directory of the workspace:
+skills to `.agents/skills/<name>/SKILL.md` (and every `--dir`), agent definitions to
+`.agents/agents/<name>.md`. A harness that reads skills or agents from its own folder
+(`.claude/`, `.github/`, `.kilo/`, ...) is told in `AGENTS.md` to copy or convert them there
+itself.
 
 Each file gets front matter (`name`, `description`) and a mark with the document's version
 (`updatedAt`): every save on the panel is a new version, and `bononia init`, `bononia up`,
@@ -150,6 +148,37 @@ edits are overwritten); a file with the same name that bononia did not write is 
 never touched. The names `bononia` and `bononia-*` are reserved for the generated skills.
 Like service notes, the content lands in the harness's context: only admins write it, and it
 must not contain secrets.
+
+### Workspace templates
+
+Admins keep named folder layouts for new workspaces on the server, for example `pentest` or
+`development`, on the panel's **Workspace templates** page (Administration) or from a local
+directory. The panel edits a template like a small file explorer: the tree on the left (new
+file or folder, rename with F2, delete, drag items onto a folder to move them, drop files and
+folders from your desktop or use *Upload* to add them) and the selected file in an editor on
+the right; *Save version* (Ctrl+S) stores it.
+
+```sh
+bononia workspace-template push pentest ./pentest-layout --description "Pentest workspace"
+bononia workspace-template list
+bononia workspace-template pull pentest ./check --version 3
+```
+
+A template holds UTF-8 text files and folders only (at most 1,000 entries and 10 MiB; no
+symlinks, nothing below `.bononia`). Every save is a new version; the server keeps the latest
+three, and restoring one copies it into a new version, so a restore can itself be undone. Every
+user can list and read templates; only admins change them. Do not put secrets in a template:
+the harness reads the workspace.
+
+```sh
+bononia init acme --template pentest            # writes the template once
+bononia init acme --template pentest --force-template   # replaces files it would create
+```
+
+`init --template` writes the current version into the workspace, replaces `{{project}}` and
+`{{user}}` in paths and contents and records the template and version in
+`.bononia/workspace.yaml`. It refuses to overwrite existing files without
+`--force-template`; a later `init`, `up` or `connect` never applies the template again.
 
 ### External web services
 

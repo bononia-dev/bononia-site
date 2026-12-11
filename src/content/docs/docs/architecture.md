@@ -410,7 +410,7 @@ flowchart LR
     SVC --> INIT
     INIT --> AGM["AGENTS.md section<br/>how to use exec / run / sync / forward<br/>### Web services index"]
     INIT -- "--refresh" --> AGM
-    SVC --> SK["bononia skill install<br/>--harness agents|claude|kilo, --dir"]
+    SVC --> SK["bononia skill install<br/>.agents/skills, .agents/agents, --dir"]
     SK --> SKILL["bononia/SKILL.md<br/>bononia-&lt;name&gt;/SKILL.md per service<br/>(detached ones pruned)"]
     AGM --> HAR["Harness uses bononia exec / run"]
     SKILL --> HAR

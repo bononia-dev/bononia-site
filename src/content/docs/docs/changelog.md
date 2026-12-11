@@ -14,8 +14,96 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 bononia 2: scoped SSH access per project instead of tunneled jobs. Not wire-compatible with
 1.x agents and clients; rejoin machines after upgrading the server.
 
+The Herdr SSH login account is `herdr-agent`; its certificate principal prefix remains
+`bononia-agent:`. An updated agent replaces a `bononia-agent` account it created itself with
+`herdr-agent` in one apply. A `herdr-agent` account or home the agent did not create is never
+taken over, changed or deleted: the machine reports an apply error, gets no `herdr-agent`
+access and no Herdr+OMP app, while every other desired-state change (user removals, keys,
+sudoers, sshd, apps, firewall, AppArmor) is still applied. Attach keys need the updated
+agent; older agents render them only for `bononia-agent` and so grant no access (fail closed).
+The server sends the `herdr-agent` user and the Herdr+OMP app only to machines whose agent
+advertises `agent-account-guard` in the new additive heartbeat field `features`; older agents
+get neither, and the installation shows "agent upgrade required" until its host's agent is
+updated.
+
 ### Added
 
+- `make templates-check`: reads template repo checkouts (`TEMPLATE_REPOS`, default
+  `../bononia-templates ../bononia-templates-pro`) like a server sync and fails on any invalid
+  template (`bononia_catalog::check_repo`).
+- Compose apps: templates with `install.runtime: compose` name an upstream git repo, a full
+  pinned commit, the compose file and the ports to publish (`install.compose`: `git`,
+  `commit`, `file`, `project`, `publish`, `keep`). The agent fetches and verifies the commit
+  (carrying the `keep` data paths of the previous checkout over), gives the install script
+  and reconfigure hook `BONONIA_COMPOSE_UNIT` and `BONONIA_COMPOSE_PROJECT`, refuses
+  Docker Compose older than 2.24.4 and host-network services, writes an override that
+  unpublishes every port and publishes only the template's on `127.0.0.1`, builds the project
+  and runs it from `bononia-compose-<project>.service`; removal takes it down with volumes and
+  built images. On a project with a scope each compose app is an `enforcement: limited`
+  reason. Desired state (`DesiredApp.install.compose`), `TemplateInstall` in the REST API and
+  `schemas/template.schema.json` gain the section; older agents report such apps as failed
+  (unsupported runtime).
+- Herdr+OMP agent installations: a fixed duo with at most one project-bound installation per
+  machine, an expiring bootstrap with retry recovery and a long-lived revocable installation token, and 15-minute
+  project-wide SSH certificates for the dedicated `herdr-agent` account. The token is limited
+  to certificate issuance and project-machine discovery (plus implicit last-seen updates).
+  `herdr-agent` has no inherent rights and receives the target rights from project policy; only
+  the installation host additionally accepts current tester principals, so Herdr attaches
+  over Bononia SSH without a public Herdr port or extra credential. Unassigning, reassigning
+  or removing the machine, removing the installation, or archiving the project revokes the
+  token and removes the managed app; a new assignment requires a fresh installation.
+- Attach keys for devices without the bononia client: admins register Ed25519/ECDSA public
+  keys on an agent installation (`PUT /api/v1/machines/{id}/agent-installation/keys`,
+  `bononia machine agent keys`, panel *Attach keys*). Only the installation host's
+  `herdr-agent` accepts them, on the machine's existing bononia SSH port, with
+  `restrict,pty` (no forwarding), while the project is active and the installation is not
+  revoked. Desired state: additive `authorizedKeys` on `DesiredUser`; older agents ignore it.
+  Only machine managers see the keys; readers get `authorizedKeyCount`.
+- Agent installation hardening: the certificate window including the one-minute backdate is
+  15 minutes; enabling and generation-specific app lifecycle changes are transactional, and
+  installation principals cannot collide with human usernames. Agent protocol (additive):
+  `HeartbeatRequest.features`; the server withholds the `herdr-agent` user and the
+  `community/herdr-omp` app from agents without `agent-account-guard`. A successful pair
+  refreshes the machine panel. Installation statuses are `enrolling`, `active` and `revoked`.
+  The upgrade drops `community/herdr-omp` app rows and settings created before installations
+  existed, and `DELETE /api/v1/machines/{id}/apps/community/herdr-omp` removes such a row
+  when the machine has no live installation (`409` otherwise). OpenAPI: the
+  `/agent-installation/*` endpoints use the `agentInstallationToken` scheme and list their
+  `400`/`403` responses.
+- Install from the catalog: every catalog card has *Install…*, which installs the app on a
+  chosen machine (only assigned machines of a supported architecture are offered). New
+  *Machine* and *Architecture* filters, kept in the page address, hide apps for other
+  architectures and mark apps already on the selected machine. *Install app* on a machine's
+  Apps tab now opens the catalog with that machine and its architecture selected.
+- Workspace templates: admins keep named text-and-folder layouts for new workspaces on the
+  server (panel *Workspace templates*, `bononia workspace-template list|push|pull`). Every
+  save is a version; the latest three are kept and a retained version can be restored as a new
+  one. `bononia init --template <name>` writes the current version once, with `{{project}}` and
+  `{{user}}` substituted, refuses to overwrite files without `--force-template` and records the
+  template in `.bononia/workspace.yaml`. REST (additive): `/api/v1/workspace-templates`
+  (`GET`/`POST`), `/{name}` (`GET ?version=`, `PATCH`, `DELETE`), `/{name}/versions`,
+  `/{name}/restore`; event `workspace_template.updated`.
+- App settings and secrets: templates may declare `settings` (environment variable or file
+  target, default, `secret`) and `install.native.reconfigure`. Installing an app creates its
+  settings; admins change them and reveal secrets on the machine's Apps tab. Secrets are
+  encrypted with AES-256-GCM under `<data-dir>/app-settings.key` (created on first start) and
+  audited by name only. Changes reach the machine through the desired state: the agent writes
+  `settings.env` and the setting files and runs the reconfigure hook. REST (additive):
+  `GET`/`PATCH /api/v1/machines/{id}/apps/{repo}/{template}/settings`,
+  `POST .../settings/{name}/reveal`. Agent protocol (additive): `settings`, `settingsHash`,
+  `reconfigure` in `DesiredApp`; older agents ignore them.
+- Template icons and catalog cards: templates may link an icon (`catalog.icon`, an `https`
+  URL without credentials). The server fetches it on first use (HTTPS only, public addresses
+  only, also after each of at most three redirects, no proxy, 10 s, 256 KiB), keeps it only
+  when its content is a PNG, JPEG, GIF, WebP or SVG image, caches it in `<data-dir>/icons/`
+  and serves it from its own address, so browsers never contact the icon's host; a failed
+  link is retried after an hour. `--no-icon-fetch` (`BONONIA_NO_ICON_FETCH`) serves cached
+  icons only. The panel's catalog shows each template repo under its name as a grid of cards
+  with icon, name, short description and tags, filtered live by text, kind, repo and tag (a
+  click on a card's tag), with the filter in the page address; a template's page shows its
+  icon and links its tags. REST (additive): `icon` in `CatalogTemplate`, `GET
+  /api/v1/catalog/{repo}/{template}/icon` (image with `nosniff` and a sandboxing CSP, also
+  for locked pro templates). Servers before this release skip templates that use the field.
 - Quick start commands: templates may declare `quickstart` (title and a one-line client
   command with `{{machine}}` for the machine's alias). The machine's Apps tab in the panel
   shows them with a copy button and `bononia caps <machine>` prints them under *Quick start*.
@@ -24,6 +112,7 @@ bononia 2: scoped SSH access per project instead of tunneled jobs. Not wire-comp
   as `<project>-<machine>` (`admin-<machine>` without a project). Control, zero-width and
   text direction characters are refused. Servers before this release skip templates that use
   the field.
+
 - `bononia forward <machine> <endpoint> --open` starts the local client: for an RDP
   endpoint it creates a desktop PIN, waits until the machine has applied the state that
   carries it and starts FreeRDP logged in with it (else Remmina; `rdp://` on macOS, `mstsc`
@@ -146,16 +235,13 @@ bononia 2: scoped SSH access per project instead of tunneled jobs. Not wire-comp
 - Skills and agent definitions from the panel: admins write them as Markdown (editor with
   preview, front matter preview, projects they apply to) on the new **Skills & agents** page;
   every save is a new version (`updatedAt`). `bononia init`, `bononia up`, `bononia skill
-  install` and a running `bononia connect` write them per harness (`<skills dir>/<name>/SKILL.md`,
-  `.claude/agents/<name>.md`, `.kilo/agent/<name>.md`, `.github/agents/<name>.agent.md`),
-  rewrite only files whose version changed, remove the files of deleted documents and never
+  install` and a running `bononia connect` write them to `.agents/skills/<name>/SKILL.md` and
+  `.agents/agents/<name>.md`, rewrite only files whose version changed, remove the files of deleted documents and never
   touch files bononia did not write. REST (additive): `GET/POST /api/v1/harness-docs`,
   `GET/PATCH/DELETE /api/v1/harness-docs/{kind}/{name}` (admins, action
   `harness_doc.manage`), `GET /api/v1/projects/{slug}/harness-docs` (members); event
   `harness_doc.updated`; migration `0010_harness_docs`. The project page has a "Skills &
   agents" tab.
-- `--harness copilot` (GitHub Copilot: `.github/skills`, agents in `.github/agents`) for
-  `bononia init` and `bononia skill install`.
 - `bononia connect` keeps things current while it runs: every minute (`--refresh <seconds>`,
   `0` off) it rewrites the ssh config when machines changed and refreshes the workspace
   (`--workspace`, else the enclosing one; `bononia up` passes its own) when an admin changed
@@ -251,9 +337,8 @@ bononia 2: scoped SSH access per project instead of tunneled jobs. Not wire-comp
 - `bononia init` writes the machine-generated instructions (machines, aliases, typed
   commands, endpoints, scope, sudo, binaries, data directories and how to use `exec`/`run`/
   `sync`/`forward`) into the workspace's `AGENTS.md`; `--refresh` rewrites an existing
-  section. `bononia skill install` writes `<dir>/bononia/SKILL.md` for the harnesses chosen
-  with `--harness agents|claude|kilo` (repeatable; default `.agents/skills/` and
-  `.claude/skills/`) and every `--dir <path>`.
+  section. `bononia skill install` writes `.agents/skills/bononia/SKILL.md` and the same into
+  every `--dir <path>`.
 - External web services: admins register web services that run on hosts without a bononia
   agent (web UI, REST API or MCP server in the lab network) with `bononia service
   add|update|show|list|rm` (`GET/POST /services`, `GET/PATCH/DELETE /services/{name}`, action
@@ -393,7 +478,7 @@ bononia 2: scoped SSH access per project instead of tunneled jobs. Not wire-comp
 - Project workspaces: `bononia init [<project>] [-w <dir>]` binds a directory to a project
   (`.bononia/workspace.yaml`: project, server, skills directories, harness command; no
   secrets; the directory is created when missing) and writes the `AGENTS.md` section and the
-  skills in one go (`--harness`, `--dir`, saved for later runs). Commands run anywhere below a
+  skills in one go (`--dir`, saved for later runs). Commands run anywhere below a
   workspace use its project (after `--project`/`BONONIA_PROJECT`, before `bononia use`) and
   keep the audit log, loot, outputs and runs in its root (`-w` defaults to
   `BONONIA_WORKSPACE`, then the enclosing workspace, then the current directory). The login
@@ -417,6 +502,15 @@ bononia 2: scoped SSH access per project instead of tunneled jobs. Not wire-comp
   so an older server leaves no account without a known password.
 
 ### Fixed
+- Removing or archiving a machine with *keep apps* still uninstalls the Herdr+OMP agent
+  installation (units, timers, token). The panel offers reinstall for a revoked installation
+  and refreshes the agent card on live and assignment changes; `bononia machine agent show`
+  reports the attach key count, installed version and last error.
+- The agent retries an apply that reported errors although the desired state did not change:
+  after 60 s, doubling per failed retry up to 30 min, until it succeeds or a new state
+  arrives. Before, a failed apply was not repeated until the server's version changed.
+- Panel: a scope line with several ports (`10.0.0.5/32:80,443`) is saved as one entry; the
+  comma no longer splits it into an extra invalid entry (`policy.scope[1].cidr "443"`).
 - `deploy/compose.dev.yaml` no longer passes `--public-url`, so the panel's install and login
   commands use the address it was opened with instead of always `BONONIA_HOST`.
 - A machine whose sshd port is held by another process (for example the sshd of an old
@@ -475,6 +569,24 @@ bononia 2: scoped SSH access per project instead of tunneled jobs. Not wire-comp
 
 ### Changed
 
+- A `service` template may declare `endpoints: []` for an app reached over SSH instead of a
+  port; it must then have `quickstart` commands.
+- The Herdr+OMP installation settings are named `bootstrap_token`, `server_url` and `tls_pin`
+  (valid setting names); the `herdr-omp` template uses them, so the catalog no longer lists it
+  as invalid and enabling an installation works. Installations enabled with the old names
+  must be enabled again.
+- The agent writes an app's settings (`settings.env`, setting files) before its install
+  script runs, so a first install starts with them; the reconfigure hook still runs only for
+  changes of an installed app.
+- Skills and agent definitions go only to the harness-neutral `.agents` directory
+  (`.agents/skills/<name>/SKILL.md`, `.agents/agents/<name>.md`), no longer to `.claude`,
+  `.kilo` or `.github`. The generated `AGENTS.md` section ends with a note telling the harness
+  to copy or convert them into its own folder when it does not read `.agents`. `--harness` is
+  gone from `bononia init` and `bononia skill install` (`--dir` still adds a skills directory);
+  harness directories saved in `.bononia/workspace.yaml` are ignored. Files earlier versions
+  wrote there are left in place; delete them by hand if they are no longer wanted.
+- The machine Apps tab groups quick start commands under each app's name and keeps those
+  groups collapsed by default.
 - Harness instructions: the `sudo:` line of a machine in AGENTS.md says to call the allowed
   paths with `sudo -n <path>`, and the bononia skill has three new rules: `sudo -n` with
   the full path (a sudo without `-n` waits for a password until the exec times out, also in
@@ -545,6 +657,10 @@ bononia 2: scoped SSH access per project instead of tunneled jobs. Not wire-comp
 
 ### Security
 
+- `serde_json` 1.0.157 (RUSTSEC-2026-0649, -0650, -0659) and `url` 2.5.9 (RUSTSEC-2026-0592).
+  `deny.toml` ignores, with reasons, RUSTSEC-2026-0543 (`chrono` unmaintained, no
+  replacement yet), -0594 (`cookie` private jars, not built) and -0620 (`curve25519-dalek`
+  AVX-512 backend, nightly only).
 - The builtin `community` template repo is now `https://github.com/bononia-dev/bononia-templates`.
 - `POST /api/v1/auth/login` is throttled: after 5 failed logins for a username or 20 from a
   client IP within 15 minutes, further attempts get `429 rate_limited` with `Retry-After`,

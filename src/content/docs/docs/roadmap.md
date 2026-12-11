@@ -24,8 +24,10 @@ Legend: **done** = implemented with tests on `v2`; **partial** = usable but inco
 | Capabilities | registry per machine (baseline/app/manual/learned), discovery at join and `caps scan`, suggestions from denials, presets built in and from template repos, `GET /machines/{id}/capabilities/view`, `bononia caps add\|rm\|suggestions\|copy\|discovery\|scan\|presets` |
 | Templates | `install`/`abilities`/`devices`/`ports`/`outputs`/`service.endpoints`/`quickstart` (copy-paste commands in the panel and `bononia caps`), native runtime, install script with an uninstall hook (`$BONONIA_APP_DIR/uninstall.sh`), custom repos with a pinned `ref`, local repos for development (`--allow-local-repos`), per-project allowlist, app-derived capabilities; reference template `mitmrouter` 1.2.0 |
 | Client | `connect` (ephemeral key, built-in ssh-agent, `~/.ssh/bononia/config` + `known_hosts` with host CA, auto-renew), `exec`, typed `run`, `sync [--follow]`, `forward [--open]` (RDP client with a new desktop PIN, browser), workspace audit log `.bononia/audit.jsonl` (`human`/`harness`), TLS fingerprint pinning, `--json` |
-| Harness | `bononia init [--refresh]` (AGENTS.md section), `bononia skill install [--harness agents\|claude\|kilo\|copilot] [--dir]`, skills and agent definitions written in the panel (versioned, per harness), `bononia connect` keeps ssh config and workspace current |
+| Harness | `bononia init [--refresh]` (AGENTS.md section), `bononia skill install [--dir]` into `.agents` (AGENTS.md tells the harness to convert them for its own folder), skills and agent definitions written in the panel (versioned), `bononia connect` keeps ssh config and workspace current |
 | External web services | services on hosts without an agent (`bononia service`, `project service attach`, `bononia services`), `### Web services` in `AGENTS.md`, one `bononia-<name>` skill each with pruning; documented only (direct from the laptop, not enforced), no credentials stored |
+| Workspace templates | server-stored text-and-folder layouts with three retained versions and restore (panel, `bononia workspace-template`), applied once by `bononia init --template` |
+| App settings | template-declared settings and secrets, current value only, admin-only change and audited reveal, AES-256-GCM at rest (`<data-dir>/app-settings.key`), sync to the machine with a reconfigure hook; no system test on a Kali VM yet (ST_APP_009, ST_WS_007) |
 | Panel | projects, machines, capabilities (list, remove, suggestions inbox) |
 | Test bench | hardware inventory in the heartbeat (CPU, GPU, disks, filesystems, interfaces with link and traffic, USB, serial) with a reporting level (`full`/`basic`/`off`: machine owner, server, project; the stricter applies), `.bononia/bench.yaml` per project (`bononia bench check\|push\|show\|rm\|render`), crate `bononia-topology`: one deterministic, self-contained HTML/SVG diagram for the panel (sandboxed frame, live link state and traffic) and the project documentation (`--redact`) |
 | Removed | WebSocket tunnel, jobs, outbox, MCP, service sessions |
@@ -41,7 +43,7 @@ Legend: **done** = implemented with tests on `v2`; **partial** = usable but inco
 | Audit export | `GET /audit` and `bononia audit` exist; no per-project JSON export file (`project export --audit`) | S |
 | Panel | read-only for most project policy fields; admins use the CLI | M |
 | Desktop PINs | server, agent (`bononia-agent desktop-pin`), client (`bononia pin`), panel and `community/xrdp` 2.0.0 (PAM for xrdp-sesman and lightdm) done; not yet tested on a machine; no PAM end-to-end test (IT_CON_013, ST_CON_008) | M |
-| Template repo credentials | stored as plain JSON (`crates/store/src/repos.rs`); encrypt with the CA passphrase or a server key | S |
+| Template repo credentials | stored as plain JSON (`crates/store/src/repos.rs`); encrypt with the app settings key (`<data-dir>/app-settings.key`) | S |
 | Self-update | agent self-update from the panel with signed releases, rollback and version overview done; `bononia update` for the client missing (SWR_DEP_020); no release key is in `crates/agent/keys/release.pub` yet, so releases are published unsigned and agents cannot update themselves until one is added | S |
 | Test bench | panel parts (bench tab, hardware card) and the agent's hardware path through the heartbeat have no automated test yet (UT_BENCH_007, IT_BENCH_004, IT_INV_012, IT_INV_013, UT_INV_023, IT_INV_016); CAN bus state (error-passive, bus-off) and GPIO/JTAG adapters beyond USB ids are not reported; no bench-level naming of machine ports (connectors use interface, tty or USB names) | M |
 | Server still root on machines | signed releases close the agent update path, but app templates and install scripts come unsigned from the server and the server holds the SSH CAs and renders the admin user's `sudo ALL`; move the admin CA off the server or make admin sudo local-only | L |
@@ -79,10 +81,11 @@ Not planned: a certificate kill switch (KRL). Access ends with the certificate (
 | AppArmor `strict` mode: confine interpreters so the execute allowlist becomes a boundary; per-app profiles from `abilities`; profile for the agent | L |
 | `project create --from <archived>` (rebuild from the setup document's YAML) | M |
 | TOTP for admins, break-glass root principal (disabled by default) | M |
-| Container runtime for templates (`install.container`) | L |
+| Replace `chrono` (unmaintained, RUSTSEC-2026-0543, ignored in `deny.toml`) with `jiff` or `time`; the RFC 3339 JSON format of `compat::rfc3339` stays identical | M |
+| Container runtime for templates (`install.container`); the `compose` runtime (pinned upstream Docker Compose projects on loopback) is done | L |
 | Provisioning (Proxmox/libvirt + cloud-init) | L |
 | noVNC for desktop apps | L |
-| External web services: credential-injecting proxy so the LLM uses a service without seeing the secret – on the laptop inside `bononia connect` (soft boundary) or on a bononia machine behind `bononia forward` (hard boundary, access ends with the certificate); needs encrypted secret storage on the server | L |
+| External web services: credential-injecting proxy so the LLM uses a service without seeing the secret – on the laptop inside `bononia connect` (soft boundary) or on a bononia machine behind `bononia forward` (hard boundary, access ends with the certificate); can build on the encrypted app settings store | L |
 | External web services: reach them through a machine (`bononia forward` to a LAN address) so access is scoped and ends with the certificate; `bononia services --check` for reachability | M |
 | Pro: SSO/OIDC via `AuthProvider`, tenants + superadmin, session recording, metrics, managed WireGuard | – |
 
@@ -106,15 +109,18 @@ for that a `command` is enough.
 |---|---|---|---|
 | `tshark-capture` | command | done | – |
 | `binwalk` | command | done | – |
+| `nuclei` | command | done | 1.0.0: `nuclei` from Kali's apt, nuclei-templates 10.5.4 (release tarball, sha256) and a read-only shared config in `/opt/nuclei`; offline (`-duc`, no interactsh); tested in a Kali container, not yet on a machine |
 | `mitmrouter` | service | partial | 1.2.0 installs nmatt0/mitmrouter (git, pinned commit) and mitmproxy (apt); `install` (uninstall hook), `abilities` (sudo), `ports`, `outputs`; wired path tested in a container, the hostapd path not yet on hardware; no `mcp` endpoint; 2.4 GHz WPA2 only |
 | `frida-server` | service | partial | no `install`; endpoint is a raw port, needs a `mcp` endpoint (or `command`s: list processes, run script) to be useful for an LLM |
 | `terminal` | service | partial | `type: terminal` endpoint; no `install` block for `ttyd` |
 | `xrdp` | service | partial | 2.0.0: `type: rdp` endpoint, xrdp/xorgxrdp/XFCE from apt, loopback only; one private desktop per tester as their own unix user (`group:bononia-desktop`), always running (timer, `xrdp-sesrun`), started through the confined login shell; login with a one-time PIN over RDP or at the machine's screen (lightdm session with a TigerVNC view); not yet tested on a machine (ST_WS_006, ST_CON_008); in AppArmor enforce mode the XFCE helpers outside `PATH` must be registered |
+| `wairz` | service | partial | 1.0.0: `compose` runtime, ander1044/wairz at a pinned commit, web UI and API on loopback; not yet tested on a machine (ST_APP_011); the MCP server is stdio inside the backend container (`docker exec`), not offered to testers; the UART bridge is not set up |
 
 Every community template declares `catalog.requirements.arch` (`amd64`, `arm64`).
 
 `mitmrouter` is the reference template for the `install`/`abilities`/`ports`/`outputs` fields;
-the other community templates do not use them yet.
+`nuclei` also uses `install` (a pinned release download checked by sha256), the other
+community templates do not use them yet.
 
 ### Wanted apps (from the t3st use cases, `../t3st-apps`)
 
