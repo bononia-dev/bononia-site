@@ -191,6 +191,30 @@ environment VS Code was started in.
 - It uses its own container (`bononia-dev`) and volume (`bononia-dev-data`), next to
   `compose.lan.yaml`.
 
+#### On Proxmox VE
+
+The same dev server can run in a VM on a Proxmox node, with a Kali VM as machine and client.
+`sh scripts/proxmox-deploy.sh init` creates `deploy/.env` from `deploy/.env.example` (or
+appends its Proxmox part to an existing one); set at least `PVE_HOST` (ssh target, root on the
+node) there. The example lists all settings with their defaults (VM IDs, storage, bridge,
+static IPs, key). The snippets
+storage (`PVE_SNIPPETS`, default `local`) needs the content type `snippets`.
+
+```sh
+# step 1: VMs from cloud images (cloud-init user bononia with your key, qemu-guest-agent)
+sh scripts/proxmox-vm.sh server            # Debian 13 + Docker/Compose  (--recreate, --refresh)
+sh scripts/proxmox-vm.sh client            # Kali rolling
+# step 2: deploy
+sh scripts/proxmox-deploy.sh server        # dev-prepare, rsync to /opt/bononia-dev, compose up (--reset, --no-build)
+sh scripts/proxmox-deploy.sh client --pair bonp_... --join bonj_...   # both optional
+sh scripts/proxmox-deploy.sh status|logs|down
+```
+
+The VS Code tasks `proxmox: …` run the same; the launch configurations **bononia dev server
+(proxmox)** and **(proxmox, reset)** publish, follow the logs and stop the container when the
+session ends. The server listens on `0.0.0.0:PVE_BONONIA_PORT`
+(default 8080) of the server VM; the build must target the VM's architecture (amd64).
+
 ### Iterate on a machine
 
 The server only serves binaries of its own build (`download/VERSION`), so after a rebuild a

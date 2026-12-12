@@ -54,6 +54,36 @@ or tags), the kind, repo and tag selectors and a click on a card's tag filter th
 without reloading, and the filter stays in the page address. Use tags as topics (`web`,
 `firmware`, `wifi`, ...) so apps can be found by them.
 
+### Platform and licence
+
+`catalog.platform` says where the app can run:
+
+| Value | Meaning | Card |
+|---|---|---|
+| `container` | runs in a container, a virtual machine or on hardware | *container* |
+| `vm` | needs its own kernel (kernel modules, nftables, Docker, a desktop session): a virtual machine or hardware, not a container | *VM* |
+| `hardware` | needs an operating system installed on the machine's hardware, typically for attached devices (USB instruments, WiFi radios, wired ports to a device under test) | *hardware* |
+
+`catalog.license` names the licence of the app the template installs: `name` is an SPDX
+identifier or expression (`MIT`, `GPL-2.0-or-later`, `Apache-2.0 AND MIT`) or the vendor's
+licence name, at most 128 characters, and `type` one of `open-source`, `source-available`,
+`freeware` or `commercial`.
+
+```yaml
+catalog:
+  description: Capture network traffic on one interface with tshark (pcapng)
+  tags: [network, capture]
+  platform: container
+  license: { name: GPL-2.0-or-later, type: open-source }
+```
+
+Both are optional; `GET /catalog` returns them as `platform` and `license` (also for locked
+pro templates). Each card shows the platform as a badge (its meaning on hover) and the
+licence as `<name> · <type>`, and the detail page lists both. The *Runs in* selector shows the
+apps that run on the chosen platform: *container* only container apps, *VM* also VM apps,
+*hardware* all; apps without a platform are always shown. The platform is informational: the
+server does not check where a machine runs.
+
 Install an app straight from its card: *Install…* asks for a machine (only machines assigned to
 a project whose architecture the template supports) and installs it there; viewers get no
 button. The *Machine* selector picks a machine for the page: it selects the machine's
@@ -113,7 +143,8 @@ nothing of the app is copied into the template repo:
 install:
   runtime: compose
   native:
-    apt: [git, docker.io, docker-compose]   # Docker Compose 2.24.4 or newer
+    apt: [git, docker.io, docker-compose]   # Docker Compose 2.24.4 or newer; Debian 13/Kali:
+                                            # docker-cli too (the script adds it, see wairz)
     script: install.sh                      # optional: prepare .env etc. in $BONONIA_APP_DIR/src
   compose:
     git: https://github.com/ander1044/wairz.git

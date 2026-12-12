@@ -28,6 +28,14 @@ updated.
 
 ### Added
 
+- Templates declare `catalog.platform` (`container`, `vm` or `hardware`: runs in a container,
+  needs a VM, or needs an OS installed on the hardware) and `catalog.license` (`name`, an SPDX
+  id or the vendor's licence name, and `type`: `open-source`, `source-available`, `freeware`
+  or `commercial`); both are validated with their field path. `GET /catalog` and
+  `GET /catalog/{repo}/{template}` return them as `platform` and `license` (new schema
+  `TemplateLicense`), also for locked pro templates. The panel's catalog cards and detail page
+  show the platform as a badge and the licence name and type, and the catalog has a *Runs in*
+  filter.
 - `make templates-check`: reads template repo checkouts (`TEMPLATE_REPOS`, default
   `../bononia-templates ../bononia-templates-pro`) like a server sync and fails on any invalid
   template (`bononia_catalog::check_repo`).
@@ -502,6 +510,10 @@ updated.
   so an older server leaves no account without a known password.
 
 ### Fixed
+- The agent's sshd check recognises the bononia sshd under OpenSSH 9.8+ (which rewrites its
+  process title into one string) instead of reporting it as a foreign process holding the port.
+- `bononia forward --open` (RDP): when the PIN does not arrive, the warning says that the
+  machine sends no heartbeat (e.g. its agent is busy installing an app) and since when.
 - Removing or archiving a machine with *keep apps* still uninstalls the Herdr+OMP agent
   installation (units, timers, token). The panel offers reinstall for a revoked installation
   and refreshes the agent card on live and assignment changes; `bononia machine agent show`
