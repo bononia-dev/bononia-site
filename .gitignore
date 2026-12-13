@@ -7,8 +7,7 @@ npm-debug.log*
 .env.*
 !.env.example
 
-.kilo/agent-manager.json
-.kilo/worktrees/
+.kilo/
 
 .DS_Store
 .idea/
