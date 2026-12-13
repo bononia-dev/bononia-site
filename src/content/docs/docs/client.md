@@ -19,12 +19,35 @@ your projects with their machines and whether `connect` runs, and ends with the 
 run next, up to `ssh <project>-<machine>`:
 
 ```
-  server   http://127.0.0.1:8080 (reachable, 0.1.0)
+  server   http://127.0.0.1:8080 (reachable, 0.1.0, compatible)
   user     admin (admin)
   project  test (tester): 1 machine(s), 1 online
   connect  not running
 -> bononia ssh kali   # starts connect in the background
 ```
+
+The client keeps one login profile per server and account (`bononia login <url> --profile
+<name>`; a workspace remembers its profile). `bononia status --all` checks all of them at
+once, each with a 5 s limit, so a server that is down does not hide the others:
+
+```
+PROFILE  SERVER                 USER   PROJECT  REACHABLE  AUTHORIZED  VERSION  COMPATIBILITY
+home     https://10.0.0.5:8443  -      -        no         unknown     ?        unknown
+lab      https://bon.lab        bob    -        yes        rejected    0.2.1    compatible
+work *   https://bon.work       alice  acme-q4  yes        yes         0.3.0    compatible
+```
+
+*Reachable* is whether the server answers, *authorized* whether it accepts the stored token
+(`rejected`: expired, revoked or the server was reset; log in again), `*` marks the profile
+the current directory uses. `--json` prints the same for scripts and harnesses.
+
+**Compatibility.** Client and server need not be the same release. `GET /api/v1/health`
+reports the REST API version (`apiVersion`, 1 for `/api/v1`), the oldest client release the
+server works with (`minimumClientVersion`) and its optional `features`. Within one API version
+changes are additive, so newer and older releases work together. `bononia login` refuses a
+server with another API version or one that needs a newer client and names the update (the
+panel's Install client page); a server that does not report an API version yet is shown as
+`unknown` and only warned about. Development builds (`dev`) skip the minimum check.
 
 When a command fails because the stored login no longer works (server reset, token revoked,
 server moved, or you are on a machine host instead of your workstation), the error says so and

@@ -210,6 +210,9 @@ sh scripts/proxmox-deploy.sh client --pair bonp_... --join bonj_...   # both opt
 sh scripts/proxmox-deploy.sh status|logs|down
 ```
 
+Step 2 also works for hosts outside Proxmox (libvirt, cloud, bare metal): set
+`PVE_SERVER_ADDR`/`PVE_CLIENT_ADDR` to their ssh address. The agent skill
+`.agents/skills/deploy` describes provisioning and dev/prod deployment for each environment.
 The VS Code tasks `proxmox: …` run the same; the launch configurations **bononia dev server
 (proxmox)** and **(proxmox, reset)** publish, follow the logs and stop the container when the
 session ends. The server listens on `0.0.0.0:PVE_BONONIA_PORT`

@@ -28,6 +28,16 @@ updated.
 
 ### Added
 
+- Client/server compatibility contract: `GET /api/v1/health` reports `apiVersion` (1),
+  `minimumClientVersion` and `features` (REST, additive). `bononia login` refuses a server with
+  another API version or one that needs a newer client, with the update as fix, and warns for
+  a server that does not report an API version; `bononia status` shows the rating in its
+  server row and `--json` (`apiVersion`, `compatibility`). Development builds skip the
+  minimum check.
+- `bononia status --all [--json]` checks every stored login profile concurrently (5 s limit
+  each) and lists server, user, project, whether the server is reachable, whether the login
+  is authorized (`yes`, `no login`, `rejected`, `unknown`), version and compatibility, with
+  the profile of the current directory marked.
 - Templates declare `catalog.platform` (`container`, `vm` or `hardware`: runs in a container,
   needs a VM, or needs an OS installed on the hardware) and `catalog.license` (`name`, an SPDX
   id or the vendor's licence name, and `type`: `open-source`, `source-available`, `freeware`
