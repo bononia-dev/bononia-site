@@ -397,10 +397,10 @@ sequenceDiagram
     C-->>T: http://localhost:LOCAL → web UI (e.g. mitmweb)
 ```
 
-## 15. Harness integration (init, skill)
+## 15. Harness integration
 
-The capability view and the project's external web services are the sources; `init` and
-`skill install` project them into the workspace.
+`bononia init` generates the workspace instructions and skills from the capability view
+and the project's external web services.
 
 ```mermaid
 flowchart LR
@@ -410,8 +410,7 @@ flowchart LR
     SVC --> INIT
     INIT --> AGM["AGENTS.md section<br/>how to use exec / run / sync / forward<br/>### Web services index"]
     INIT -- "--refresh" --> AGM
-    SVC --> SK["bononia skill install<br/>.agents/skills, .agents/agents, --dir"]
-    SK --> SKILL["bononia/SKILL.md<br/>bononia-&lt;name&gt;/SKILL.md per service<br/>(detached ones pruned)"]
+    INIT --> SKILL[".agents/skills<br/>bononia/SKILL.md<br/>bononia-&lt;name&gt;/SKILL.md per service<br/>(detached ones pruned)"]
     AGM --> HAR["Harness uses bononia exec / run"]
     SKILL --> HAR
     HAR -. "HTTP direct from the laptop,<br/>credential from an env var,<br/>not brokered or audited" .-> EXT[("External web service<br/>(host without agent)")]
@@ -495,6 +494,6 @@ flowchart TB
     S7 --> S8["8. Templates + app-derived capabilities"]
     S8 --> S9["9. exec/run/sync/forward, audit log, cert export"]
     S9 --> S10["10. Heartbeat extensions; remove relay/tunnel + MCP"]
-    S10 --> S11["11. Harness integration: init, skill"]
+    S10 --> S11["11. Harness integration: init"]
     S11 --> LATER["Later: kill switch, TOTP, break-glass, container runtime,<br/>per-app AppArmor, provisioning, noVNC, Pro"]
 ```

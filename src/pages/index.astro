@@ -161,7 +161,7 @@ const docs = `${base}/docs`
 
       <article class="card reveal">
         <h3>Built for AI harnesses</h3>
-        <p><code>bononia init</code> binds a folder to a project and writes an <code>AGENTS.md</code> section and skills; <code>bononia up -- claude</code> connects and starts the harness there. Skills and agent definitions written in the panel land in <code>.agents</code>, <code>.claude</code>, <code>.kilo</code> or <code>.github</code> and stay current while you work. The harness never handles key material.</p>
+        <p><code>bononia init</code> binds a folder to a project and generates an <code>AGENTS.md</code> section and skills. Keep custom skills and agent definitions in your project's Git repository. <code>bononia up</code> connects in the background; then start any harness there. The harness never handles key material.</p>
       </article>
 
       <article class="card reveal">
@@ -216,7 +216,8 @@ $ bononia project create acme-q4 --ends 2026-12-01 --scope 10.10.0.0/24
 $ bononia join-token -p acme-q4
 # curl -fsSL https://&lt;server&gt;/install.sh | sh -s -- --url https://&lt;server&gt; --token bonj_...
 $ bononia init acme-q4 -w acme-q4 &amp;&amp; cd acme-q4
-$ bononia up -- claude</noscript></pre>
+$ bononia up
+$ claude</noscript></pre>
     </div>
 
     <div class="steps">

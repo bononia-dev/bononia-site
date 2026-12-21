@@ -459,7 +459,8 @@
       ],
       harness: [
         ['$', 'bononia init acme-q4 -w acme-q4 && cd acme-q4', 'workspace: AGENTS.md section and skills'],
-        ['$', 'bononia up -- claude', 'connects in the background, starts the harness here'],
+        ['$', 'bononia up', 'connects in the background'],
+        ['$', 'claude', 'or any other harness'],
         ['', '', 'the harness runs bononia exec, run, sync and forward; all logged in .bononia/audit.jsonl'],
       ],
       archive: [

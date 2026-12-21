@@ -53,26 +53,8 @@ When a command fails because the stored login no longer works (server reset, tok
 server moved, or you are on a machine host instead of your workstation), the error says so and
 names the command that fixes it.
 
-On a terminal, `bononia` without arguments opens an interactive shell:
-
-```
-╭─ bononia 0.1.0 ─────────────────────────────────────────────╮
-│ server   http://127.0.0.1:8080  ● 0.1.0                      │
-│ user     admin (admin)                                       │
-│ project  test (tester)  1 machine(s), 1 online               │
-│ connect  ○ not running                                       │
-╰──────────────────────────────────────────────────────────────╯
- next: ssh acme-q4-kali-1   Tab completes · help · exit
-admin@test › machine install ▌
-```
-
-It takes the normal commands without the `bononia` prefix. Tab completes commands, options
-and the server's names (projects, machines, users, templates) with a short description; on an
-empty line the next step shows as a grey hint that → takes. `help` lists the commands for your
-role, Ctrl-R searches the history (`~/.config/bononia/history`; lines with tokens are not
-saved, nor lines starting with a space), Ctrl-C cancels the running command, Ctrl-D or `exit`
-leaves. The header is shown again when something changes (login, project, machines, connect).
-Scripts are unaffected: `bononia <command>` and runs without a terminal work as before.
+`bononia` without arguments prints the same help as `bononia --help` and exits.
+Use `bononia status` for guidance on what to do next.
 
 You do not have to remember names:
 

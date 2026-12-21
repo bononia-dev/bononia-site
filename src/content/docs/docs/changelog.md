@@ -93,14 +93,6 @@ updated.
   *Machine* and *Architecture* filters, kept in the page address, hide apps for other
   architectures and mark apps already on the selected machine. *Install app* on a machine's
   Apps tab now opens the catalog with that machine and its architecture selected.
-- Workspace templates: admins keep named text-and-folder layouts for new workspaces on the
-  server (panel *Workspace templates*, `bononia workspace-template list|push|pull`). Every
-  save is a version; the latest three are kept and a retained version can be restored as a new
-  one. `bononia init --template <name>` writes the current version once, with `{{project}}` and
-  `{{user}}` substituted, refuses to overwrite files without `--force-template` and records the
-  template in `.bononia/workspace.yaml`. REST (additive): `/api/v1/workspace-templates`
-  (`GET`/`POST`), `/{name}` (`GET ?version=`, `PATCH`, `DELETE`), `/{name}/versions`,
-  `/{name}/restore`; event `workspace_template.updated`.
 - App settings and secrets: templates may declare `settings` (environment variable or file
   target, default, `secret`) and `install.native.reconfigure`. Installing an app creates its
   settings; admins change them and reveal secrets on the machine's Apps tab. Secrets are
@@ -250,20 +242,10 @@ updated.
   describe it; a machine with an `rdp` endpoint gets a `desktop` line that tells the harness
   to run every command with `--tmux` and how to start GUI programs. `tmux` joins the
   capability baseline.
-- Skills and agent definitions from the panel: admins write them as Markdown (editor with
-  preview, front matter preview, projects they apply to) on the new **Skills & agents** page;
-  every save is a new version (`updatedAt`). `bononia init`, `bononia up`, `bononia skill
-  install` and a running `bononia connect` write them to `.agents/skills/<name>/SKILL.md` and
-  `.agents/agents/<name>.md`, rewrite only files whose version changed, remove the files of deleted documents and never
-  touch files bononia did not write. REST (additive): `GET/POST /api/v1/harness-docs`,
-  `GET/PATCH/DELETE /api/v1/harness-docs/{kind}/{name}` (admins, action
-  `harness_doc.manage`), `GET /api/v1/projects/{slug}/harness-docs` (members); event
-  `harness_doc.updated`; migration `0010_harness_docs`. The project page has a "Skills &
-  agents" tab.
 - `bononia connect` keeps things current while it runs: every minute (`--refresh <seconds>`,
   `0` off) it rewrites the ssh config when machines changed and refreshes the workspace
   (`--workspace`, else the enclosing one; `bononia up` passes its own) when an admin changed
-  machines, web services, skills or agents, printing only what changed. Unchanged generated
+  machines or web services, printing only what changed. Unchanged generated
   files (`AGENTS.md` section, skills) are no longer rewritten.
 - `bononia-server uninstall [--purge] [--dry-run] [--yes]`: stops and removes a systemd
   installation (unit, `/usr/local/bin/bononia-server`, download dir; with `--purge` the data,
@@ -355,8 +337,7 @@ updated.
 - `bononia init` writes the machine-generated instructions (machines, aliases, typed
   commands, endpoints, scope, sudo, binaries, data directories and how to use `exec`/`run`/
   `sync`/`forward`) into the workspace's `AGENTS.md`; `--refresh` rewrites an existing
-  section. `bononia skill install` writes `.agents/skills/bononia/SKILL.md` and the same into
-  every `--dir <path>`.
+  section. The same command writes `.agents/skills/bononia/SKILL.md`.
 - External web services: admins register web services that run on hosts without a bononia
   agent (web UI, REST API or MCP server in the lab network) with `bononia service
   add|update|show|list|rm` (`GET/POST /services`, `GET/PATCH/DELETE /services/{name}`, action
@@ -364,7 +345,7 @@ updated.
   attach|detach|list`, `PUT/DELETE /projects/{slug}/services/{name}`). Members see the
   attached services with `bononia services [--json]` (`GET /projects/{slug}/services`);
   `bononia init` lists them under `### Web services` in `AGENTS.md` (a project with services
-  but no machines works too), `bononia skill install` writes one `bononia-<name>` skill per
+  but no machines works too), writes one `bononia-<name>` skill per
   service with the URL, auth hint and the admin's usage notes and removes the skills of
   detached services. Testers reach these services directly from their workstation; bononia
   documents them but neither brokers nor enforces the access. It stores no credentials: URLs
@@ -438,8 +419,8 @@ updated.
 - `install.sh` installs the packages the agent needs when they are missing (`openssh-server`,
   `sudo`, `nftables`, with apt-get; `--no-deps` skips it), so minimal images such as the Kali
   container join without `visudo`/`sshd` apply errors.
-- `bononia status` (and `bononia` without arguments on a terminal) shows the server, your
-  login, your projects with their machines and whether `connect` runs, and prints the one next
+- `bononia status` shows the server, your login, your projects with their machines and
+  whether `connect` runs, and prints the one next
   command: log in, change the generated password, create a project, add yourself as a member,
   create a join token, set a machine's connect address, `connect`, `ssh <alias>`. It warns when
   the client is older than the server.
@@ -448,12 +429,6 @@ updated.
   config file the address comes from), and running client commands on a joined machine whose
   agent uses another server. `connect` tells admins who are not a tester of the project how to
   add themselves or use `--admin`.
-- Interactive shell: `bononia` without arguments on a terminal shows a header (server, login,
-  project with its machines, whether `connect` runs, the next step) and a prompt for the normal
-  commands with Tab completion of commands, options and the server's projects, machines, users
-  and templates, command highlighting, the next step as a hint, `help` for your role and a
-  history in `~/.config/bononia/history` that skips lines with tokens. Ctrl-C cancels only the
-  running command. New dependency: `reedline` (MIT).
 - CLI: commands ask for a missing project, machine, user or template on a terminal and offer a
   list from the server (`machine set/assign/rm/install/uninstall/denials`, `project show/update/
   member/archive/export/certs/service`, `project create`, `user create`, `caps`, `sync`,
@@ -494,24 +469,18 @@ updated.
 - `deploy/compose.lan.yaml`: the hardened server container with a self-signed certificate on
   a LAN address (`BONONIA_HOST`, port 8443), no reverse proxy; for development setups.
 - Project workspaces: `bononia init [<project>] [-w <dir>]` binds a directory to a project
-  (`.bononia/workspace.yaml`: project, server, skills directories, harness command; no
+  (`.bononia/workspace.yaml`: project, server, profile; no
   secrets; the directory is created when missing) and writes the `AGENTS.md` section and the
-  skills in one go (`--dir`, saved for later runs). Commands run anywhere below a
+  skills in one go. Commands run anywhere below a
   workspace use its project (after `--project`/`BONONIA_PROJECT`, before `bononia use`) and
   keep the audit log, loot, outputs and runs in its root (`-w` defaults to
   `BONONIA_WORKSPACE`, then the enclosing workspace, then the current directory). The login
   is the workspace's saved profile; a workspace bound to another server is ignored with a
   warning, and `init`/`up` refuse it (`bononia init <project> -w <dir>` rebinds it).
   `status` shows it.
-- `bononia up [-- <harness command>]`: refreshes `AGENTS.md` and the skills, starts
+- `bononia up`: refreshes `AGENTS.md` and the skills (`--no-refresh` skips it), starts
   `bononia connect` in the background for the workspace's project (restarting one for another
-  project or a changed machine list), lists the machines and runs the harness in the workspace
-  with `BONONIA_SOURCE=harness`, `BONONIA_PROJECT`, `BONONIA_WORKSPACE` and
-  `BONONIA_HARNESS` set; the command is saved for the next `bononia up`, which inside a
-  harness only reconnects (`--no-launch`, `--no-refresh`). A harness command from the
-  workspace file only starts once you approved it for that workspace (typed after `--`, or
-  confirmed on a terminal; recorded in `~/.config/bononia/harness-approvals.yaml`), so a
-  cloned repository cannot choose what runs with your login.
+  project or a changed machine list) and lists the machines.
 - `POST /users/{userId}/pairing-tokens` (admins, audited as `user.pairing_token` with the
   username), `bononia user pair <user> [-p <project>]`, `bononia project member ... --pair`
   and `bononia user create <user> --pair [-p <project>]`: a one-time command that installs
@@ -584,6 +553,38 @@ updated.
 
 ### Removed
 
+- The harness launcher: `bononia up -- <harness>`, `--no-launch`, the saved harness command
+  and its approvals. Run `bononia up`, then start the harness yourself. A `harness` entry in
+  `.bononia/workspace.yaml` is ignored and dropped on the next save, and
+  `~/.config/bononia/harness-approvals.yaml` is no longer used. `AGENTS.md` files that still
+  mention `--no-launch` are corrected by the next `bononia up` or `bononia init`.
+
+- The standalone `bononia skill install` command, including offline installation.
+  Run `bononia init` in a project workspace to generate or refresh both skills and
+  the `AGENTS.md` section.
+- `--dir` on `bononia init`. Generated skills now go only to
+  `.agents/skills`. Extra paths in `.bononia/workspace.yaml` are ignored and dropped on
+  the next save. Existing copies in those directories are left untouched.
+
+- The Skills & agents editor, project tab and sync. Keep custom skills and agent definitions
+  in each project's Git repository. Existing copies stay in place, even if marked as managed
+  by an older client. Copy anything that exists only on the server before upgrading:
+  old database records are retained but no longer accessible from Bononia.
+  Breaking change for pre-release clients: `/api/v1/harness-docs` and its subpaths,
+  `/api/v1/projects/{slug}/harness-docs` and the `harness_doc.updated` event are gone.
+
+- Workspace templates, including the panel editor, `bononia workspace-template` and the
+  `init --template` and `--force-template` options. Existing workspace files are kept.
+  The client ignores old template metadata and omits it when saving the workspace binding.
+  Breaking change for pre-release clients: `/api/v1/workspace-templates` and its subpaths
+  and the `workspace_template.updated` event are gone. Export any layouts you need before
+  upgrading; old database records are retained but no longer accessible from Bononia.
+  Machine app templates are unchanged.
+
+- The client's interactive shell. `bononia` without arguments now prints help and exits.
+  Individual commands still prompt on terminals, and `bononia completion` still generates
+  completion scripts for your shell.
+
 - The WebSocket tunnel, jobs, outbox, the v1 job-based `bononia run` and `sync`, `mcp`,
   `cap`, service sessions (`/s/`, `--session-domain`, `--session-sandbox`,
   `--session-idle-timeout`), the MCP server and `crates/tunnel`. New `run` and `sync`
@@ -606,13 +607,10 @@ updated.
 - The agent writes an app's settings (`settings.env`, setting files) before its install
   script runs, so a first install starts with them; the reconfigure hook still runs only for
   changes of an installed app.
-- Skills and agent definitions go only to the harness-neutral `.agents` directory
-  (`.agents/skills/<name>/SKILL.md`, `.agents/agents/<name>.md`), no longer to `.claude`,
+- Generated skills go to `.agents/skills/<name>/SKILL.md`, no longer to `.claude`,
   `.kilo` or `.github`. The generated `AGENTS.md` section ends with a note telling the harness
   to copy or convert them into its own folder when it does not read `.agents`. `--harness` is
-  gone from `bononia init` and `bononia skill install` (`--dir` still adds a skills directory);
-  harness directories saved in `.bononia/workspace.yaml` are ignored. Files earlier versions
-  wrote there are left in place; delete them by hand if they are no longer wanted.
+  gone from `bononia init`.
 - The machine Apps tab groups quick start commands under each app's name and keeps those
   groups collapsed by default.
 - Harness instructions: the `sudo:` line of a machine in AGENTS.md says to call the allowed
@@ -620,7 +618,7 @@ updated.
   the full path (a sudo without `-n` waits for a password until the exec times out, also in
   a `--tmux` window), `bononia run` only for a machine's listed commands, and own machine
   notes in AGENTS.md outside the generated `<!-- bononia:begin/end -->` section, which
-  `bononia up` and `init` rewrite. Run `bononia skill install` (or `bononia up`) to update.
+  `bononia up` and `init` rewrite. Run `bononia init` to update.
 - Panel: the project window is chosen as whole days (first and last day, each with a
   "Today" button) instead of date and time; it starts at midnight of the first day and ends at
   midnight after the last day, and lists show the days.
@@ -671,10 +669,10 @@ updated.
   in a workspace (`--refresh` is only needed for a section in a directory that is not a
   workspace yet); a project without machines or web services gets a placeholder section
   instead of an error. The generated `AGENTS.md` section and the bononia skill point the
-  harness to `bononia up --no-launch` instead of asking for `bononia connect` in another
+  harness to `bononia up` instead of asking for `bononia connect` in another
   terminal.
 - `project member` and `install-client.sh --project` end with the workspace commands
-  (`bononia init <project>`, `bononia up -- claude`) instead of `bononia connect`;
+  (`bononia init <project>`, `bononia up`) instead of `bononia connect`;
   `status` suggests `bononia init` outside a workspace and `bononia up` inside one.
 
 - Project links (Cargo metadata, systemd units) point to `github.com/bononia-dev/bononia-main`.
