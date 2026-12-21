@@ -458,7 +458,7 @@
         ['$', 'scp acme-q4-lab-1:results.xml .', 'scp, rsync and friends just work'],
       ],
       harness: [
-        ['$', 'bononia init acme-q4 -w acme-q4 && cd acme-q4', 'workspace: AGENTS.md section and skills'],
+        ['$', 'bononia init acme-q4 -w acme-q4 && cd acme-q4', 'workspace: AGENTS.md section and skill'],
         ['$', 'bononia up', 'connects in the background'],
         ['$', 'claude', 'or any other harness'],
         ['', '', 'the harness runs bononia exec, run, sync and forward; all logged in .bononia/audit.jsonl'],

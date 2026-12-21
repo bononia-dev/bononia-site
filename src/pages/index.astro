@@ -161,7 +161,7 @@ const docs = `${base}/docs`
 
       <article class="card reveal">
         <h3>Built for AI harnesses</h3>
-        <p><code>bononia init</code> binds a folder to a project and generates an <code>AGENTS.md</code> section and skills. Keep custom skills and agent definitions in your project's Git repository. <code>bononia up</code> connects in the background; then start any harness there. The harness never handles key material.</p>
+        <p><code>bononia init</code> binds a folder to a project and generates an <code>AGENTS.md</code> section and a skill. Keep custom skills and agent definitions in your project's Git repository. <code>bononia up</code> connects in the background; then start any harness there. The harness never handles key material.</p>
       </article>
 
       <article class="card reveal">
@@ -237,7 +237,6 @@ $ claude</noscript></pre>
       <li class="reveal"><b>No relay.</b> Machines must be reachable from the user's laptop: same network, a port-forward or the user's own VPN.</li>
       <li class="reveal"><b>No session recording.</b> Plain <code>ssh</code> sessions are not logged. Only <code>bononia exec</code> and <code>run</code> write to the local audit log.</li>
       <li class="reveal"><b>No argument control.</b> The allowlist decides which binaries run, not how they are called.</li>
-      <li class="reveal"><b>No credentials for external services.</b> Web services on hosts without an agent are documented for the harness, not brokered or audited.</li>
       <li class="reveal"><b>No macOS or Windows client yet.</b> The client runs on Linux; a Windows client is on the roadmap.</li>
       <li class="reveal"><b>Early software.</b> The current release is 0.1.0. Read the <a href={`${docs}/security/`}>security policy</a> before you rely on it.</li>
     </ul>

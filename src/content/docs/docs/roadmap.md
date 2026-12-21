@@ -56,8 +56,6 @@ Not planned: a certificate kill switch (KRL). Access ends with the certificate (
 | Container runtime for templates (`install.container`); the `compose` runtime (pinned upstream Docker Compose projects on loopback) is done | L |
 | Provisioning (Proxmox/libvirt + cloud-init) | L |
 | noVNC for desktop apps | L |
-| External web services: credential-injecting proxy so the LLM uses a service without seeing the secret – on the laptop inside `bononia connect` (soft boundary) or on a bononia machine behind `bononia forward` (hard boundary, access ends with the certificate); can build on the encrypted app settings store | L |
-| External web services: reach them through a machine (`bononia forward` to a LAN address) so access is scoped and ends with the certificate; `bononia services --check` for reachability | M |
 | Pro: SSO/OIDC via `AuthProvider`, tenants + superadmin, session recording, metrics, managed WireGuard | – |
 
 ## Decisions before 1.0

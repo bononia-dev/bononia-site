@@ -399,25 +399,19 @@ sequenceDiagram
 
 ## 15. Harness integration
 
-`bononia init` generates the workspace instructions and skills from the capability view
-and the project's external web services.
+`bononia init` generates the workspace instructions from the capability view and writes the
+bononia skill.
 
 ```mermaid
 flowchart LR
     CAPS["caps --json view<br/>machines, apps, run commands,<br/>service endpoints, scope, sudo"]
-    SVC["GET /projects/{slug}/services<br/>external web services<br/>(URL, type, auth hint, notes)"]
     CAPS --> INIT["bononia init"]
-    SVC --> INIT
-    INIT --> AGM["AGENTS.md section<br/>how to use exec / run / sync / forward<br/>### Web services index"]
+    INIT --> AGM["AGENTS.md section<br/>how to use exec / run / sync / forward"]
     INIT -- "--refresh" --> AGM
-    INIT --> SKILL[".agents/skills<br/>bononia/SKILL.md<br/>bononia-&lt;name&gt;/SKILL.md per service<br/>(detached ones pruned)"]
+    INIT --> SKILL[".agents/skills/bononia/SKILL.md"]
     AGM --> HAR["Harness uses bononia exec / run"]
     SKILL --> HAR
-    HAR -. "HTTP direct from the laptop,<br/>credential from an env var,<br/>not brokered or audited" .-> EXT[("External web service<br/>(host without agent)")]
 ```
-
-External web services are the only non-SSH access path: the server documents them, it is not
-in their data path and stores no credential.
 
 ## 16. Data model
 
@@ -430,7 +424,6 @@ erDiagram
     MACHINE ||--o{ APP_INSTALL : runs
     MACHINE ||--o{ CAPABILITY : has
     PROJECT ||--o{ CERT_ISSUANCE : logs
-    PROJECT }o--o{ EXTERNAL_SERVICE : attached
     ACCOUNT ||--o{ CERT_ISSUANCE : for
 
     ACCOUNT { string name string role string argon2_hash }
@@ -438,7 +431,6 @@ erDiagram
     MACHINE { string connect_addr string os string arch string enforcement }
     APP_INSTALL { string template string version }
     CAPABILITY { string name string path string source json abilities }
-    EXTERNAL_SERVICE { string name string url string type string auth_hint string notes }
     CERT_ISSUANCE { int serial string principals datetime validity }
 ```
 

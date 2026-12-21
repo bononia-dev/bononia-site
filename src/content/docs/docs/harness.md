@@ -8,7 +8,7 @@ A tester works in a **workspace**: a local directory bound to one project. Set i
 
 ```sh
 bononia login https://<server>                 # or the one-time --pair command from your admin
-bononia init acme-q4 -w acme-q4                # bind the directory, write AGENTS.md and the skills
+bononia init acme-q4 -w acme-q4                # bind the directory, write AGENTS.md and the skill
 ```
 
 Then, whenever you start working:
@@ -22,13 +22,13 @@ claude                                         # or any other harness, started b
 `bononia disconnect` ends ssh access when you are done.
 
 - `bononia init [project]` writes `.bononia/workspace.yaml` (project, server, profile;
-  no secrets), the generated `AGENTS.md` section and the skills
-  in `.agents/skills`. Bononia writes no
+  no secrets), the generated `AGENTS.md` section and the bononia skill
+  (`.agents/skills/bononia/SKILL.md`). Bononia writes no
   harness-specific folders (`.claude`, `.kilo`, `.github`): the `AGENTS.md` section tells the
-  harness to copy or convert generated skills into its own folder if it does not read
+  harness to copy or convert the skill into its own folder if it does not read
   `.agents`. Run `bononia init` again to refresh the generated files.
 - Keep custom skills and agent definitions in your project's Git repository. Bononia
-  doesn't sync or delete them. Reserve `bononia` and `bononia-*` for generated skills.
+  doesn't sync or delete them. The skill name `bononia` is reserved.
 - Every command run anywhere below the workspace uses its project (before the default of
   `bononia use`; `--project` and `BONONIA_PROJECT` still win) and keeps
   `.bononia/audit.jsonl`, `loot/`, `outputs/` and `runs/` in the workspace root (`-w`
@@ -36,7 +36,7 @@ claude                                         # or any other harness, started b
   login profile saved in the workspace. `bononia status` shows the workspace. A workspace of
   another server is ignored with a warning; `init` and `up` refuse it until you log in there or
   rebind it with `bononia init <project> -w <dir>`.
-- `bononia up` refreshes AGENTS.md and the skills, starts `bononia connect` in the background
+- `bononia up` refreshes AGENTS.md and the skill, starts `bononia connect` in the background
   for the workspace's project (or restarts it for another project or new machines) and lists
   the machines. Run it again when ssh is refused; the skill tells the harness to do the same.
   The connect keeps running until `bononia disconnect`. One connect runs per user, so two
@@ -45,7 +45,7 @@ claude                                         # or any other harness, started b
   yours passes a terminal through, start it with `BONONIA_SOURCE=harness`.
 - While it runs, the connect keeps things current by itself: every minute (`--refresh
   <seconds>`, `0` off) it rewrites `~/.ssh/bononia/config` when machines were added or moved,
-  and refreshes the generated `AGENTS.md` section and skills when machines or web services
+  and refreshes the generated `AGENTS.md` section when machines
   change. It prints only what changed (in
   `$XDG_RUNTIME_DIR/bononia/connect.log` for the background connect); unchanged files are not
   rewritten.
@@ -130,30 +130,3 @@ runs `mstsc` with the PIN stored by `cmdkey` until `mstsc` exits. There is no ma
 build of the client yet. Closing FreeRDP or `mstsc` ends the forward. With `--open`, a web
 or web terminal endpoint opens in the browser and a VNC endpoint in `vncviewer`. Without a
 PIN (admins, a project that is not active) the client starts without a login.
-
-### External web services
-
-Web services in the lab network that run on a host **without** a bononia agent (a web UI,
-a REST API such as EMBA, an MCP server) can be documented for the testers' harness. An
-admin registers the service once and attaches it to projects:
-
-```sh
-bononia service add emba --url http://10.0.5.30 --type api --description "Firmware analysis" \
-    --auth "API key in env EMBA_API_KEY" --docs http://10.0.5.30/api/docs --notes emba.md
-bononia project service attach acme-q4 emba
-```
-
-Testers of the project see it with `bononia services [--json]`; `bononia init` (and
-`bononia up`) lists it under `### Web services` in `AGENTS.md` and writes a
-`bononia-emba` skill with the URL, auth hint and the usage notes (`--notes`, Markdown).
-
-- The tester's laptop connects **directly** (it must be in the lab LAN/VPN). bononia does not
-  broker, enforce or audit this access: it does not end with the certificate or the project's
-  time window, and the per-tester scope does not apply.
-- bononia stores **no credentials**. Never put a secret into `--url`, `--auth`,
-  `--description` or the notes; URLs with `user:pass@` are rejected. Name where the secret is
-  instead, ideally an environment variable: the tester exports it (`export
-  EMBA_API_KEY=...`) in the shell that starts the harness, and the skill tells the harness to
-  reference it by name, never print it or write it into the workspace, and ask when it is
-  unset. A harness with a shell can still read the variable.
-- Only admins write usage notes; they land in the harness's context like template content.
