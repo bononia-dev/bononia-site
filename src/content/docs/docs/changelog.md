@@ -136,21 +136,6 @@ updated.
   a token, with this server's address, fingerprint and `--insecure-dev` as configured) on the
   Join tokens page and under *Agent* on the machine page. REST (additive): `upgradeCommand`
   in `GET /api/v1/version` when the server serves `install.sh`.
-- Test bench topology: a project's `.bononia/bench.yaml` (in the project repository, schema
-  `schemas/bench.schema.json`) names its devices under test, their interfaces (ethernet,
-  uart, can, usb, jtag, swd, ...) and the machine port each is wired to (`eth1`, `ttyUSB0`,
-  `usb:<vid>:<pid>`, `usb:<bus>-<port>`, `serial:<by-id name>`). `bononia bench check`,
-  `push`, `show`, `rm` and `render` (self-contained HTML, `--svg`, `--redact`, offline with
-  `--machines` from `bononia machines --json`). The project page has a *Test bench* tab with
-  the diagram: machines with hardware, ports and usage, devices and links, animated by live
-  link state and traffic; zoom, pan, search and drag; open, download or download redacted.
-  The same inputs render the same bytes, so the file can be committed as documentation. New
-  crate `bononia-topology`. REST (additive): `GET`/`PUT`/`DELETE
-  /api/v1/projects/{slug}/bench` (push: admins and the project's testers, permission
-  `bench.manage`), `GET /api/v1/projects/{slug}/topology.html` (sandboxed by its
-  Content-Security-Policy, frameable by the panel only), `GET
-  /api/v1/projects/{slug}/topology/live`, event `bench.updated`, audit `bench.update` and
-  `bench.delete`. Archiving a project deletes its bench.
 - Hardware inventory: the agent reports CPU model and clock, GPUs, block devices,
   filesystems, network interfaces (kind, MAC, driver, link state, speed, byte counters and
   rates), USB devices (without hubs) and serial ports (by-id name, USB port) with every
@@ -163,8 +148,7 @@ updated.
   `BONONIA_HARDWARE`) and per project (policy field `hardware`, `bononia project
   create|update --hardware`, panel project form). The stricter level applies: the agent
   reports at it, the server never raises a machine's level and drops what exceeds its own
-  before storing. The machine page shows the level and who limits it; the topology diagram
-  marks the machine and explains connectors it cannot match. Agent protocol and REST
+  before storing. The machine page shows the level and who limits it. Agent protocol and REST
   (additive): `DesiredState.hardware`, `MachineReport.hardwareLevel`, `Machine.hardwareLimit`,
   `ProjectPolicy.hardware`.
 - Agent self-update from the panel: *Update to <version>* on the machine page and *Update N
@@ -552,6 +536,14 @@ updated.
   all interfaces, dual-stack `[::]` with IPv4, or `0.0.0.0` without IPv6.
 
 ### Removed
+
+- The test bench: the topology diagram, the project page's *Test bench* tab, `bononia bench`
+  and `crates/topology`. The hardware list on the machine page, in `bononia machines --json`
+  and its reporting levels stay. A `.bononia/bench.yaml` in your repository is left alone;
+  a copy stored on the server is no longer accessible and is deleted when the project is
+  archived. Breaking change for pre-release clients: `/api/v1/projects/{slug}/bench`,
+  `/topology.html` and `/topology/live`, the `bench.updated` event and the `bench.manage`
+  permission are gone.
 
 - The harness launcher: `bononia up -- <harness>`, `--no-launch`, the saved harness command
   and its approvals. Run `bononia up`, then start the harness yourself. A `harness` entry in

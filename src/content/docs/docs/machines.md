@@ -93,7 +93,7 @@ token and session of a user with `bononia user revoke-tokens <name>`. Admin cert
 carry the principal `bon-admin-<username>` for the unix user `bononia-admin`, so the
 machine's `auth.log` names the person.
 
-### Test bench topology
+### Hardware
 
 Every machine reports its hardware with the heartbeat: CPU, GPUs, disks and filesystems,
 network interfaces with link state, speed and traffic, USB devices and serial ports
@@ -103,11 +103,11 @@ it.
 How much hardware a machine shares is limited on both sides; the stricter limit applies and
 the server never raises a machine's own:
 
-| Level | Reported | Diagram |
-|---|---|---|
-| `full` (default) | everything | complete |
-| `basic` | no MAC addresses, USB serial numbers or `/dev/serial/by-id` names | connectors by interface or tty name and USB ids still link; `serial:` connectors warn |
-| `off` | no hardware (CPU count, memory and disk usage as before) | machine without ports; connectors warn |
+| Level | Reported |
+|---|---|
+| `full` (default) | everything |
+| `basic` | no MAC addresses, USB serial numbers or `/dev/serial/by-id` names |
+| `off` | no hardware (CPU count, memory and disk usage as before) |
 
 ```sh
 bononia-agent join <url> --token bonj_... --hardware basic   # the machine owner (agent.yaml: hardware)
@@ -116,51 +116,3 @@ bononia project update acme --hardware off                     # one project (po
 ```
 
 The machine page shows the level in use and whether the machine or the server limits it.
-
-Which interface of a device under test (DUT) is wired to which machine port belongs to the
-project, so it lives in the project repository as `.bononia/bench.yaml`
-([schema](https://github.com/bononia-dev/bononia-main/blob/main/schemas/bench.schema.json)); the server only stores the copy a tester pushes:
-
-```yaml
-apiVersion: bononia/v1
-kind: bench
-name: Gateway XY bench
-duts:
-  - id: gw-xy
-    name: Gateway XY rev B
-    interfaces:
-      - id: debug-uart
-        type: uart                      # ethernet wifi usb uart can jtag swd spi i2c gpio power other
-        properties: { baud: 115200 }
-        connector: { machine: bench-pi-01, port: ttyUSB0 }
-      - id: wan
-        type: ethernet
-        connector: { machine: bench-pi-01, port: eth1 }
-      - id: swd
-        type: swd
-        connector: { machine: bench-pi-01, port: "usb:1366:0105" }   # J-Link by vendor:product
-      - id: can
-        type: can                       # no connector: not wired yet
-```
-
-A connector `port` is a network interface or tty name (`eth1`, `can0`, `ttyUSB0`),
-`usb:<vid>:<pid>`, a physical USB port `usb:<bus>-<port>` (`usb:1-1.2`) or
-`serial:<name in /dev/serial/by-id>`, which stays the same when ttys are renumbered.
-
-```sh
-bononia bench check                       # validate; list connectors that match no port
-bononia bench push                        # project testers and admins
-bononia bench render                      # .bononia/topology.html (same diagram as the panel)
-bononia bench render --svg --redact -o docs/bench.svg
-bononia machines --json > machines.json
-bononia bench render --machines machines.json   # offline
-```
-
-The project page's *Test bench* tab shows the diagram: machines with hardware, usage and
-ports, the devices and their links, colored by live link state and animated by traffic;
-zoom, pan, search (`/`) and drag cards (*Reset layout* undoes it). The diagram is one HTML
-file without external resources: it works offline and without JavaScript (then as a plain
-picture), and the same inputs give the same bytes, so it can be committed. `--redact`
-replaces MAC addresses, USB serial numbers and by-id names with short hashes. In the panel
-it runs in a sandboxed frame without access to the panel session. Archiving the project
-deletes the stored bench.
