@@ -95,6 +95,13 @@ while `bononia connect` runs:
 tern remote setup <project>-<machine>
 ```
 
+Wait until the app is *installed* before you run it: earlier, Tern finds no service and sets up
+one of its own that cannot be reached. If that happened, remove it on the machine
+(`systemctl --user disable --now tern-remote.service`, then delete
+`~/.config/systemd/user/tern-remote.service`, `~/.config/tern/host_key_v2`, `~/.local/bin/tern`
+and `~/.local/share/tern/build`), run `tern remote forget <address>` on your computer and set it
+up again. `tern remote doctor <address>` checks the connection.
+
 Setup logs in over the tester's bononia SSH access and adds the device's key to the tester's
 `~/.ssh/authorized_keys` on the machine; bononia's sshd ignores that file, so the key opens Tern
 only. Connections go directly to UDP 8376 (`tern remote serve --relay none`), never through

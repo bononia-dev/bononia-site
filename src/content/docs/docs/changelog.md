@@ -444,6 +444,9 @@ bononia 2: scoped SSH access per project instead of tunneled jobs. Not wire-comp
   that ran but could not reach the server was, and a crashing one stayed.
 - The agent's update download may take 15 minutes per file instead of one minute, for machines
   on a slow link.
+- The commands of an app, such as `tern remote setup` for Tern remote, appear only once the app
+  is installed. Run during the installation, Tern set up a second service of its own and the
+  connection failed.
 - The panel's *Needs attention* list names the machine in every row; with two problems on one
   machine, only the last row did.
 - `bononia connect` ends a connect that is already running before it takes over. Before, the
