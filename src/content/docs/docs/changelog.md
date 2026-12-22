@@ -592,6 +592,8 @@ bononia 2: scoped SSH access per project instead of tunneled jobs. Not wire-comp
 
 ### Changed
 
+- The *Tern remote* card on the machine page shows the machine's Tern host key, so testers can
+  compare it when they first connect. It appears after the machine's agent is updated.
 - The panel shows problems first and details on demand: the overview starts with *Needs
   attention*, lists show only what helps to choose an entry, technical details are folded, and
   the secondary actions of a row are in a menu. A project's machines are on its overview, and

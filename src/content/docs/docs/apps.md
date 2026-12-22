@@ -95,6 +95,9 @@ while `bononia connect` runs:
 tern remote setup <project>-<machine>
 ```
 
+On the first connection Tern asks you to confirm the machine's host key. The machine page shows
+the right one next to the setup command; accept it only if both are the same.
+
 Wait until the app is *installed* before you run it: earlier, Tern finds no service and sets up
 one of its own that cannot be reached. If that happened, remove it on the machine
 (`systemctl --user disable --now tern-remote.service`, then delete
