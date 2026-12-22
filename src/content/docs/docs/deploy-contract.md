@@ -54,7 +54,7 @@ Agent:
 | `compose.yaml` | hardened container settings (read-only, no capabilities, tmpfs `/tmp`) |
 | `compose.lan.yaml` | the same settings with a self-signed certificate on a LAN address, no proxy (development) |
 | `compose.dev.yaml`, `Containerfile.dev` | development server: debug build from `target/dev` (`scripts/dev-prepare.sh`), local template repo, plain HTTP |
-| `.env.example` | template of `deploy/.env` (gitignored): dev server and Proxmox settings (`scripts/proxmox-*.sh`) |
+| `.env.example` | template of `deploy/.env` (gitignored): address and port of the local dev server; the scripts have `scripts/config.example.env` |
 | `bononia-agent.service` | agent unit (also embedded in `install.sh`) |
 | `bononia-server.service` | server unit |
 | `Containerfile` | multi-arch distroless server image with the download dir |

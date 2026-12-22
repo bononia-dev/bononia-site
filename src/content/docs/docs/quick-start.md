@@ -179,7 +179,7 @@ environment VS Code was started in.
   restart the server; it syncs at start and every 15 minutes.
 - `BONONIA_DEV_ARCHES` (default: the host's architecture, e.g. `amd64 arm64`): the
   architectures `/install.sh` and `/install-client.sh` offer, for machines like a Raspberry Pi
-  on an amd64 laptop. `dev-prepare.sh` reads it from the environment or `deploy/.env`; other
+  on an amd64 laptop. `dev-prepare.sh` reads it from the environment or `scripts/config.env`; other
   architectures are static musl debug builds with cargo-zigbuild
   (`pip install ziglang cargo-zigbuild`); they get the agent and the client, not the server.
   Without it, the installers on such a machine stop with "the server offers no agent for
@@ -197,9 +197,9 @@ environment VS Code was started in.
 #### On Proxmox VE
 
 The same dev server can run in a VM on a Proxmox node, with a Kali VM as machine and client.
-`sh scripts/proxmox-deploy.sh init` creates `deploy/.env` from `deploy/.env.example` (or
-appends its Proxmox part to an existing one); set at least `PVE_HOST` (ssh target, root on the
-node) there. The example lists all settings with their defaults (VM IDs, storage, bridge,
+`sh scripts/proxmox-deploy.sh init` creates `scripts/config.env` from
+`scripts/config.example.env`; set at least `PVE_HOST` (ssh target, root on the node) there. The
+file holds the settings of your own setup and is gitignored. The example lists all settings with their defaults (VM IDs, storage, bridge,
 static IPs, key). The snippets
 storage (`PVE_SNIPPETS`, default `local`) needs the content type `snippets`.
 

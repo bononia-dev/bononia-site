@@ -235,7 +235,7 @@ bononia 2: scoped SSH access per project instead of tunneled jobs. Not wire-comp
   `8080`) on `BONONIA_HOST` only (default `127.0.0.1`, reachable from the host alone; e.g.
   `192.168.122.1` for libvirt VMs), plus `BONONIA_HOST_2` and `BONONIA_HOST_3` if set (e.g. in
   `deploy/.env`).
-  `BONONIA_DEV_ARCHES` (e.g. `amd64 arm64`, environment or `deploy/.env`) also serves static
+  `BONONIA_DEV_ARCHES` (e.g. `amd64 arm64`, environment or `scripts/config.env`) also serves static
   musl builds for other architectures (cargo-zigbuild), e.g. for Raspberry Pis.
 - `install.sh` and `install-client.sh` check `SHA256SUMS` before downloading and name the
   architectures the server offers when it has no build for the machine's, instead of failing
@@ -577,6 +577,10 @@ bononia 2: scoped SSH access per project instead of tunneled jobs. Not wire-comp
   commands are listed under Added; they run over SSH, not over the removed job system.
 
 ### Changed
+
+- The settings of the development scripts (Proxmox, build architectures) are in
+  `scripts/config.env` (gitignored, template `scripts/config.example.env`), no longer in
+  `deploy/.env`, which keeps the local dev server's address and port.
 
 - A `service` template may declare `endpoints: []` for an app without a forwarded port, such as
   `community/tern-remote`; it must then have `quickstart` commands.
