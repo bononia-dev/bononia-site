@@ -31,7 +31,7 @@ npm run sync-docs                    # reads ../bononia-main
 npm run sync-docs -- /path/to/bononia-main
 ```
 
-`scripts/sync-docs.mjs` maps source files and sections to pages. A new page also needs an entry in the sidebar in `astro.config.mjs`.
+They come from `docs/` and a few top-level files; `scripts/sync-docs.mjs` lists them. A new page also needs an entry in the sidebar in `astro.config.mjs`.
 
 ## Layout
 

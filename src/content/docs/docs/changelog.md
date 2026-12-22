@@ -444,6 +444,17 @@ bononia 2: scoped SSH access per project instead of tunneled jobs. Not wire-comp
   that ran but could not reach the server was, and a crashing one stayed.
 - The agent's update download may take 15 minutes per file instead of one minute, for machines
   on a slow link.
+- The panel's *Needs attention* list names the machine in every row; with two problems on one
+  machine, only the last row did.
+- `bononia connect` ends a connect that is already running before it takes over. Before, the
+  old one kept running unseen, and Ctrl-C in the new one ended all ssh access. The first
+  connect after a reboot also no longer loses its pid file, without which `bononia disconnect`
+  could not end it.
+- `bononia up` and `bononia init` in a workspace of another server suggest a project that
+  exists on the server you are logged in to, name both servers and warn only once. Before,
+  they suggested the old project, which the new server may not have.
+- Builds made with a strict umask (such as `077`) work in the server container: the build and
+  deploy scripts set the file modes themselves. Before, the server did not start.
 - Uninstalling the agent waits for a user's last processes (for example a remote desktop)
   before it deletes the account. If something still cannot be removed, the agent keeps its
   binary and the record of what is left, so `sudo bononia-agent uninstall` finishes it; before,
@@ -578,6 +589,11 @@ bononia 2: scoped SSH access per project instead of tunneled jobs. Not wire-comp
 
 ### Changed
 
+- The panel shows problems first and details on demand: the overview starts with *Needs
+  attention*, lists show only what helps to choose an entry, technical details are folded, and
+  the secondary actions of a row are in a menu. A project's machines are on its overview, and
+  *Template repos* moved to *Administration*.
+- The documentation is in `docs/`, one page per task; the README is a short front page.
 - The settings of the development scripts (Proxmox, build architectures) are in
   `scripts/config.env` (gitignored, template `scripts/config.example.env`), no longer in
   `deploy/.env`, which keeps the local dev server's address and port.

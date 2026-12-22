@@ -391,25 +391,6 @@
     els.forEach((el) => io.observe(el))
   }
 
-  function copy() {
-    document.querySelectorAll('[data-copy]').forEach((btn) => {
-      btn.addEventListener('click', async () => {
-        const text = document.getElementById(btn.dataset.copy).textContent
-        try {
-          await navigator.clipboard.writeText(text)
-          btn.textContent = 'copied'
-          btn.classList.add('done')
-        } catch {
-          btn.textContent = 'select it'
-        }
-        setTimeout(() => {
-          btn.textContent = 'copy'
-          btn.classList.remove('done')
-        }, 1600)
-      })
-    })
-  }
-
   function cert() {
     const range = document.getElementById('remain')
     if (!range) return
@@ -422,9 +403,9 @@
       out.textContent = `${left} h`
       bar.style.width = `${(life / 8) * 100}%`
       bar.classList.toggle('short', life < 8)
-      if (left === 0) text.textContent = 'The project has ended. Certificates have expired and no new ones are issued.'
-      else if (life < 8) text.textContent = `The certificate is valid for ${life} h. It is cut at the project end, not at the usual 8 h.`
-      else text.textContent = 'The certificate is valid for 8 h. bononia connect renews it while it runs.'
+      if (left === 0) text.textContent = 'The project has ended. Nobody gets in any more.'
+      else if (life < 8) text.textContent = `The certificate is valid for ${life} h: it ends with the project.`
+      else text.textContent = 'The certificate is valid for 8 h and renews while you are connected.'
     }
     range.addEventListener('input', update)
     update()
@@ -437,37 +418,27 @@
     const scripts = {
       server: [
         ['$', 'curl -fsSL https://github.com/bononia-dev/bononia-main/releases/latest/download/install-server.sh | sudo sh'],
-        ['', '', 'detects 10.0.0.5, self-signed certificate, starts bononia-server.service'],
-        ['', '', 'prints the admin password and a one-time command for your laptop:'],
-        ['$', 'curl -fsSLk --pinnedpubkey sha256//... https://10.0.0.5:8443/download/install-client.sh | sh -s -- --url https://10.0.0.5:8443 --fingerprint 3f1c... --pair bonp_...', 'on your laptop: installs, pairs, asks for a new admin password'],
-      ],
-      admin: [
-        ['$', 'bononia project create acme-q4 --ends 2026-12-01 --scope 10.10.0.0/24'],
-        ['$', 'bononia user create alice --pair -p acme-q4', 'adds alice and prints her one-time setup command, no password'],
-        ['$', 'bononia join-token -p acme-q4', 'prints the machine install command'],
+        ['', '', 'prints the panel, the admin password and a command that sets up your computer'],
       ],
       machine: [
-        ['#', 'curl -fsSL https://<server>/install.sh | sh -s -- --url https://<server> --token bonj_...'],
-        ['', '', 'checks bononia-agent against SHA256SUMS, joins, starts bononia-agent.service'],
-        ['', '', 'from now on the agent polls the server and applies the project\'s state'],
-        ['$', 'bononia machines', 'on the admin\'s laptop: status and enforcement'],
+        ['', '', 'in the panel: Machines, Add a machine. Then on the machine, as root:'],
+        ['#', 'curl -fsSL https://lab.example/install.sh | sh -s -- --url https://lab.example --token bonj_...'],
+        ['', '', 'it shows up as online a few seconds later'],
       ],
       tester: [
-        ['$', 'curl -fsSL https://<server>/download/install-client.sh | sh -s -- --url https://<server> --project acme-q4 --pair bonp_...', 'installs and logs in, no password'],
-        ['$', 'bononia ssh lab-1', 'starts connect in the background, opens a shell'],
-        ['$', 'scp acme-q4-lab-1:results.xml .', 'scp, rsync and friends just work'],
+        ['$', 'bononia connect acme-q4'],
+        ['', '', 'in another terminal:'],
+        ['$', 'ssh acme-q4-kali-1'],
       ],
       harness: [
-        ['$', 'bononia init acme-q4 -w acme-q4 && cd acme-q4', 'workspace: AGENTS.md section and skill'],
+        ['$', 'bononia init acme-q4 -w acme-q4 && cd acme-q4', 'a folder that knows the project'],
         ['$', 'bononia up', 'connects in the background'],
         ['$', 'claude', 'or any other harness'],
-        ['', '', 'the harness runs bononia exec, run, sync and forward; all logged in .bononia/audit.jsonl'],
       ],
       archive: [
-        ['$', 'bononia sync acme-q4-lab-1', 'copy results into the workspace first'],
-        ['$', 'bononia project archive acme-q4', 'writes the setup document'],
-        ['', '', 'agents delete users, sudoers, sshd, nftables, the profile, apps, results'],
-        ['', '', 'and then themselves'],
+        ['$', 'bononia sync acme-q4-kali-1', 'copy your results first'],
+        ['$', 'bononia project archive acme-q4'],
+        ['', '', 'accounts, rules, apps and the agent are gone from every machine'],
       ],
     }
     let run = 0
@@ -551,7 +522,6 @@
 
   torri()
   reveal()
-  copy()
   cert()
   terminal()
 })()

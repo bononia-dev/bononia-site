@@ -1,4 +1,6 @@
 ---
+import { Image } from 'astro:assets'
+import panel from '../assets/panel.png'
 import '../styles/landing.css'
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, '')
@@ -10,11 +12,11 @@ const docs = `${base}/docs`
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>bononia – scoped SSH access to lab machines</title>
-<meta name="description" content="bononia gives people and their AI harnesses scoped SSH access to lab machines – for development, testing, CI or pentests – per project, and removes everything again when the project ends.">
+<title>bononia – SSH access to lab machines</title>
+<meta name="description" content="SSH access to lab machines, for people and their AI harnesses. One project at a time, gone when it ends. Open source and self-hosted.">
 <meta name="theme-color" content="#fbf1ec">
-<meta property="og:title" content="bononia – scoped SSH access to lab machines">
-<meta property="og:description" content="Short-lived SSH certificates, egress scope and an execute allowlist for people and their AI harnesses. Removed when the project ends.">
+<meta property="og:title" content="bononia – SSH access to lab machines">
+<meta property="og:description" content="SSH access to lab machines, for people and their AI harnesses. One project at a time, gone when it ends. Open source and self-hosted.">
 <meta property="og:type" content="website">
 <link rel="icon" href={`${base}/favicon.svg`} type="image/svg+xml">
 <script is:inline>document.documentElement.classList.add('js')</script>
@@ -31,10 +33,9 @@ const docs = `${base}/docs`
     <span>bononia</span>
   </a>
   <nav aria-label="Main">
-    <a href="#how">How it works</a>
+    <a href="#start">Get started</a>
     <a href="#features">Features</a>
-    <a href="#try">Try it</a>
-    <a href="#limits">Limits</a>
+    <a href="#how">How it works</a>
     <a href={`${docs}/`}>Docs</a>
     <a class="nav-gh" href="https://github.com/bononia-dev/bononia-main">GitHub</a>
   </nav>
@@ -46,28 +47,97 @@ const docs = `${base}/docs`
   <canvas id="torri" aria-hidden="true"></canvas>
   <p class="torri-note" aria-hidden="true">Bologna once had about a hundred towers. Click the sky to raise another · <span id="torri-count">0</span> standing</p>
   <div class="hero-inner">
-    <p class="eyebrow"><span class="dot"></span>v0.1.0 · Rust · Apache-2.0</p>
-    <h1>Scoped SSH for every lab.<br><em>Gone when the project ends.</em></h1>
-    <p class="lede">bononia gives developers, testers and their AI harnesses SSH access to lab machines – VMs, hosts, Pis with USB gear – per project. Use it for development, testing, CI or pentests. When the project is archived, it removes everything it added.</p>
+    <h1>SSH access for every lab.<br><em>Gone when the project ends.</em></h1>
+    <p class="lede">Give people and their AI harnesses access to your lab machines, one project at a time. bononia sets it up, keeps it in bounds and undoes every change afterwards.</p>
     <div class="cta">
       <a class="btn primary" href={`${docs}/install/`}>Install a server</a>
       <a class="btn" href={`${docs}/quick-start/`}>Quick start</a>
-      <a class="btn" href="https://github.com/bononia-dev/bononia-main">View on GitHub</a>
     </div>
-    <div class="oneliner">
-      <span class="prompt">$</span>
-      <code id="install-cmd">curl -fsSL https://github.com/bononia-dev/bononia-main/releases/latest/download/install-server.sh | sudo sh</code>
-      <button class="copy" type="button" data-copy="install-cmd">copy</button>
+    <p class="hint">Open source, Apache-2.0. Self-hosted on one Linux host.</p>
+  </div>
+</section>
+
+<section class="shot">
+  <div class="wrap reveal">
+    <Image src={panel} alt="A project in the bononia panel: the connect command, the allowed targets, the approved programs and two machines that are online" widths={[760, 1120, 2240]} sizes="(max-width: 1080px) 100vw, 1000px" />
+  </div>
+</section>
+
+<section id="start" class="section">
+  <div class="wrap">
+    <p class="kicker">Get started</p>
+    <h2>Three steps to a shell.</h2>
+    <p class="sub">Each command is ready to copy from the installer or the panel, with addresses and tokens filled in.</p>
+
+    <div class="term reveal" id="term">
+      <div class="term-bar">
+        <div class="tabs" role="tablist" aria-label="Steps">
+          <button role="tab" aria-selected="true" data-tab="server">1 Server</button>
+          <button role="tab" aria-selected="false" data-tab="machine">2 Machine</button>
+          <button role="tab" aria-selected="false" data-tab="tester">3 You</button>
+          <button role="tab" aria-selected="false" data-tab="harness">Your harness</button>
+          <button role="tab" aria-selected="false" data-tab="archive">The end</button>
+        </div>
+      </div>
+      <pre class="term-body" id="term-body" role="tabpanel" tabindex="0"><noscript>$ curl -fsSL https://github.com/bononia-dev/bononia-main/releases/latest/download/install-server.sh | sudo sh
+# curl -fsSL https://lab.example/install.sh | sh -s -- --url https://lab.example --token bonj_...
+$ bononia connect acme-q4
+$ ssh acme-q4-kali-1</noscript></pre>
     </div>
-    <p class="hint">One command installs the server on a Linux host with systemd. It detects the address, creates a pinned certificate and prints a one-time command for your laptop: nothing to edit after copying.</p>
+  </div>
+</section>
+
+<section id="features" class="section alt">
+  <div class="wrap">
+    <p class="kicker">Features</p>
+    <h2>Access with the limits you set.</h2>
+
+    <div class="grid">
+      <article class="card wide reveal">
+        <h3>Access that ends by itself</h3>
+        <p>Certificates last 8 hours at most and never outlive the project. Move the slider to see what a member gets.</p>
+        <div class="certdemo">
+          <label for="remain">Project ends in <output id="remain-out">30 h</output></label>
+          <input id="remain" type="range" min="0" max="48" value="30" step="1">
+          <div class="bar" aria-hidden="true"><span id="cert-bar"></span></div>
+          <div class="scale" aria-hidden="true"><span>issued</span><span>2 h</span><span>4 h</span><span>6 h</span><span>8 h</span></div>
+          <p id="cert-text" class="certtext" aria-live="polite"></p>
+        </div>
+      </article>
+
+      <article class="card reveal">
+        <h3>Only the targets you allow</h3>
+        <p>Each project lists its networks, such as <code>10.10.0.0/24</code>. The machine blocks the rest.</p>
+      </article>
+
+      <article class="card reveal">
+        <h3>Only the programs you approve</h3>
+        <p>Blocked something useful? It shows up as a suggestion, and one click approves it.</p>
+      </article>
+
+      <article class="card reveal">
+        <h3>Ready for AI harnesses</h3>
+        <p>Claude Code, omp and others learn which machines they may use. Every command they run is logged on your side.</p>
+      </article>
+
+      <article class="card reveal">
+        <h3>Tools in one click</h3>
+        <p>Install scanners, sniffers or a remote desktop from the catalog, and remove them just as easily.</p>
+      </article>
+
+      <article class="card reveal">
+        <h3>Nothing left behind</h3>
+        <p>Archive a project and its machines undo every change, down to the agent itself.</p>
+      </article>
+    </div>
   </div>
 </section>
 
 <section id="how" class="section">
   <div class="wrap">
     <p class="kicker">How it works</p>
-    <h2>Three roles, one binary each.</h2>
-    <p class="sub">The server hands out certificates and desired state. It stores metadata only and is never in the SSH data path: clients connect to the machines directly, and machines need no inbound connection from the server.</p>
+    <h2>You connect directly.</h2>
+    <p class="sub">The server hands out certificates and rules. SSH goes straight from your computer to the machine.</p>
 
     <div class="diagram reveal">
       <svg viewBox="0 0 760 300" role="img" aria-label="Client and agent talk to the server over HTTPS. The client connects to the machine directly over SSH.">
@@ -79,166 +149,39 @@ const docs = `${base}/docs`
         <path class="wire https" d="M150 96 C 230 50, 250 56, 276 62" marker-end="url(#arr)"/>
         <path class="wire https" d="M610 96 C 530 50, 510 56, 484 62" marker-end="url(#arr)"/>
         <path class="wire ssh" d="M150 214 C 300 262, 460 262, 606 214" marker-end="url(#arr)"/>
-        <text class="wl" x="266" y="40" text-anchor="end">HTTPS · login, certificates</text>
-        <text class="wl" x="494" y="40" text-anchor="start">HTTPS · poll desired state</text>
-        <text class="wl ssh" x="380" y="278" text-anchor="middle">SSH, direct · certificate auth · port 2222</text>
+        <text class="wl" x="266" y="40" text-anchor="end">log in, get certificate</text>
+        <text class="wl" x="494" y="40" text-anchor="start">fetch rules</text>
+        <text class="wl ssh" x="380" y="278" text-anchor="middle">SSH, directly</text>
 
         <g class="node">
           <rect x="20" y="96" width="200" height="118" rx="10"/>
           <text class="nt" x="40" y="126">Client</text>
-          <text class="nc" x="40" y="148">bononia connect | exec</text>
-          <text class="nd" x="40" y="174">user's laptop, no root</text>
-          <text class="nd" x="40" y="192">built-in ssh-agent</text>
+          <text class="nc" x="40" y="148">bononia connect</text>
+          <text class="nd" x="40" y="174">your computer</text>
+          <text class="nd" x="40" y="192">plain ssh, scp</text>
         </g>
         <g class="node server">
           <rect x="280" y="20" width="200" height="118" rx="10"/>
           <text class="nt" x="300" y="50">Server</text>
-          <text class="nc" x="300" y="72">bononia-server</text>
-          <text class="nd" x="300" y="98">accounts, projects, SSH CA</text>
-          <text class="nd" x="300" y="116">metadata only</text>
+          <text class="nc" x="300" y="72">web panel</text>
+          <text class="nd" x="300" y="98">projects and members</text>
+          <text class="nd" x="300" y="116">short-lived certificates</text>
         </g>
         <g class="node">
           <rect x="540" y="96" width="200" height="118" rx="10"/>
           <text class="nt" x="560" y="126">Machine</text>
-          <text class="nc" x="560" y="148">bononia-agent run</text>
-          <text class="nd" x="560" y="174">sshd, users, sudo,</text>
-          <text class="nd" x="560" y="192">nftables, AppArmor</text>
+          <text class="nc" x="560" y="148">bononia-agent</text>
+          <text class="nd" x="560" y="174">accounts, firewall,</text>
+          <text class="nd" x="560" y="192">program rules</text>
         </g>
       </svg>
     </div>
 
-    <div class="roles">
-      <article class="reveal">
-        <h3>Server</h3>
-        <p>Accounts and roles (admin, tester, viewer), projects with a time window and policy, an SSH certificate authority, the template catalog, a REST API and a web panel.</p>
-      </article>
-      <article class="reveal">
-        <h3>Machine</h3>
-        <p>The agent polls the server over HTTPS and applies the desired state: a separate certificate-only sshd, one unix user per person, sudo allowlists, an nftables scope and an AppArmor session profile.</p>
-      </article>
-      <article class="reveal">
-        <h3>Client</h3>
-        <p>Gets short-lived certificates, serves them from a built-in ssh-agent and writes <code>~/.ssh/bononia/config</code>, so <code>ssh</code>, <code>scp</code> and harnesses just work.</p>
-      </article>
-    </div>
-  </div>
-</section>
-
-<section id="features" class="section alt">
-  <div class="wrap">
-    <p class="kicker">Features</p>
-    <h2>Access that is scoped, timed and removable.</h2>
-
-    <div class="grid">
-      <article class="card wide reveal">
-        <h3>Certificates that end with the project</h3>
-        <p>Certificates last 8 hours and never extend past the project end. <code>bononia connect</code> renews them while it runs. Drag the slider to see what a user gets.</p>
-        <div class="certdemo">
-          <label for="remain">Project ends in <output id="remain-out">30 h</output></label>
-          <input id="remain" type="range" min="0" max="48" value="30" step="1">
-          <div class="bar" aria-hidden="true"><span id="cert-bar"></span></div>
-          <div class="scale" aria-hidden="true"><span>issued</span><span>2 h</span><span>4 h</span><span>6 h</span><span>8 h</span></div>
-          <p id="cert-text" class="certtext" aria-live="polite"></p>
-        </div>
-      </article>
-
-      <article class="card reveal">
-        <h3>Egress scope</h3>
-        <p>Each project has a network scope such as <code>10.10.0.0/24</code>. The agent enforces it for project users with the nftables table <code>inet bononia</code>.</p>
-      </article>
-
-      <article class="card reveal">
-        <h3>Execute allowlist</h3>
-        <p>An AppArmor session profile limits users to the binaries in the machine's capability registry. Restriction is per binary, not per argument.</p>
-      </article>
-
-      <article class="card reveal">
-        <h3>Capabilities that learn</h3>
-        <p>In AppArmor complain mode, denied executions show up as suggestions. An admin approves or ignores them.</p>
-        <pre><code>bononia caps suggestions lab-1 \
-  --approve /usr/bin/nmap --ignore /usr/bin/gdb</code></pre>
-      </article>
-
-      <article class="card reveal">
-        <h3>Built for AI harnesses</h3>
-        <p><code>bononia init</code> binds a folder to a project and generates an <code>AGENTS.md</code> section and a skill. Keep custom skills and agent definitions in your project's Git repository. <code>bononia up</code> connects in the background; then start any harness there. The harness never handles key material.</p>
-      </article>
-
-      <article class="card reveal">
-        <h3>Hardware at a glance</h3>
-        <p>Machines report their hardware: CPU, GPU, disks, network links, USB and serial ports. The panel lists it on the machine page. Machine owners and admins can limit what is shared: <code>basic</code> leaves out MAC addresses and serial numbers, <code>off</code> sends no hardware.</p>
-      </article>
-
-      <article class="card reveal">
-        <h3>A local audit log</h3>
-        <p><code>bononia exec</code> logs every command to <code>.bononia/audit.jsonl</code> in the user's workspace. The server logs logins, issued certificates and admin actions.</p>
-      </article>
-
-      <article class="card reveal">
-        <h3>Removal that undoes exactly what was done</h3>
-        <p>The agent records every change in <code>state.json</code>. Archiving a project deletes users, sudoers, sshd, nftables rules, the profile and the agent itself.</p>
-      </article>
-
-      <article class="card reveal">
-        <h3>Honest enforcement status</h3>
-        <p>A machine shows <code>limited</code> when AppArmor is inactive or when sudo entries or raw-network abilities let users bypass the scope, with the reasons listed.</p>
-      </article>
-
-      <article class="card reveal">
-        <h3>Static binaries, hardened server</h3>
-        <p>Static musl builds for linux amd64 and arm64. The server image is distroless, runs read-only without capabilities and keeps its state in SQLite.</p>
-      </article>
-    </div>
-  </div>
-</section>
-
-<section id="try" class="section">
-  <div class="wrap">
-    <p class="kicker">Try it</p>
-    <h2>From install to shell in five steps.</h2>
-    <p class="sub">These are the commands for a project called <code>acme-q4</code>. The <a href={`${docs}/quick-start/`}>quick start</a> runs the same flow on one laptop and a single VM.</p>
-
-    <div class="term reveal" id="term">
-      <div class="term-bar">
-        <span class="lights" aria-hidden="true"><i></i><i></i><i></i></span>
-        <div class="tabs" role="tablist" aria-label="Steps">
-          <button role="tab" aria-selected="true" data-tab="server">0 · server</button>
-          <button role="tab" aria-selected="false" data-tab="admin">1 · admin</button>
-          <button role="tab" aria-selected="false" data-tab="machine">2 · machine</button>
-          <button role="tab" aria-selected="false" data-tab="tester">3 · user</button>
-          <button role="tab" aria-selected="false" data-tab="harness">4 · harness</button>
-          <button role="tab" aria-selected="false" data-tab="archive">end · archive</button>
-        </div>
-      </div>
-      <pre class="term-body" id="term-body" role="tabpanel" tabindex="0"><noscript>$ curl -fsSL https://github.com/bononia-dev/bononia-main/releases/latest/download/install-server.sh | sudo sh
-$ curl -fsSLk --pinnedpubkey sha256//... https://10.0.0.5:8443/download/install-client.sh | sh -s -- --url https://10.0.0.5:8443 --fingerprint 3f1c... --pair bonp_...
-$ bononia project create acme-q4 --ends 2026-12-01 --scope 10.10.0.0/24
-$ bononia join-token -p acme-q4
-# curl -fsSL https://&lt;server&gt;/install.sh | sh -s -- --url https://&lt;server&gt; --token bonj_...
-$ bononia init acme-q4 -w acme-q4 &amp;&amp; cd acme-q4
-$ bononia up
-$ claude</noscript></pre>
-    </div>
-
-    <div class="steps">
-      <div class="reveal"><b>Server</b><span>One command on a systemd host, or the container image. A self-signed certificate works: agents and clients pin its fingerprint, and every command the server prints already carries it.</span></div>
-      <div class="reveal"><b>Machines</b><span>Linux VMs, hosts and boards on amd64 or arm64: dev boxes, test rigs, CI runners, Kali. The installer checks <code>bononia-agent</code> against <code>SHA256SUMS</code> before it joins. Later updates come from the panel: the agent installs only releases signed by a key built into it, so the server cannot push an agent binary.</span></div>
-      <div class="reveal"><b>Clients</b><span>Linux laptops and CI runners. The client installs without root, users or services; a one-time pairing command logs it in without typing a password.</span></div>
-    </div>
-  </div>
-</section>
-
-<section id="limits" class="section alt">
-  <div class="wrap">
-    <p class="kicker">Limits</p>
-    <h2>What bononia does not do.</h2>
-    <p class="sub">A security tool should say where it stops.</p>
     <ul class="limits">
-      <li class="reveal"><b>No relay.</b> Machines must be reachable from the user's laptop: same network, a port-forward or the user's own VPN.</li>
-      <li class="reveal"><b>No session recording.</b> Plain <code>ssh</code> sessions are not logged. Only <code>bononia exec</code> and <code>run</code> write to the local audit log.</li>
-      <li class="reveal"><b>No argument control.</b> The allowlist decides which binaries run, not how they are called.</li>
-      <li class="reveal"><b>No macOS or Windows client yet.</b> The client runs on Linux; a Windows client is on the roadmap.</li>
-      <li class="reveal"><b>Early software.</b> The current release is 0.1.0. Read the <a href={`${docs}/security/`}>security policy</a> before you rely on it.</li>
+      <li class="reveal"><b>You need a network path.</b> Same network, a VPN or a port forward: bononia does not relay.</li>
+      <li class="reveal"><b>Linux only, for now.</b> Server, machines and client run on Linux, amd64 and arm64.</li>
+      <li class="reveal"><b>Programs, not arguments.</b> bononia decides what may run, not how it is called.</li>
+      <li class="reveal"><b>Early software.</b> Read the <a href={`${docs}/security/`}>security policy</a> before you rely on it.</li>
     </ul>
   </div>
 </section>
@@ -247,8 +190,8 @@ $ claude</noscript></pre>
   <div class="wrap">
     <h2>Set up the lab. Run the project. Leave nothing behind.</h2>
     <div class="cta">
-      <a class="btn primary" href={`${docs}/quick-start/`}>Read the quick start</a>
-      <a class="btn" href="https://github.com/bononia-dev/bononia-templates">Browse templates</a>
+      <a class="btn primary" href={`${docs}/install/`}>Install a server</a>
+      <a class="btn" href="https://github.com/bononia-dev/bononia-main">View on GitHub</a>
     </div>
   </div>
 </section>
