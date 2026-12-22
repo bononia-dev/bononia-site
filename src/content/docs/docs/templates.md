@@ -11,7 +11,7 @@ The default template repo is
 `schemas/template.schema.json` and `crates/capability`. `make templates-check` reads the
 checkouts in `TEMPLATE_REPOS` (default `../bononia-templates ../bononia-templates-pro`) the
 way a server sync does and fails on any invalid template; run it before pushing a template
-repo. A `service` whose app opens no port (it is reached over SSH, like `herdr-omp`) declares
+repo. A `service` whose app has no port to forward (like `tern-remote`) declares
 `endpoints: []` and must then have `quickstart` commands. Repos may also ship capability
 presets as `presets/<name>.yaml`:
 

@@ -14,19 +14,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 bononia 2: scoped SSH access per project instead of tunneled jobs. Not wire-compatible with
 1.x agents and clients; rejoin machines after upgrading the server.
 
-The Herdr SSH login account is `herdr-agent`; its certificate principal prefix remains
-`bononia-agent:`. An updated agent replaces a `bononia-agent` account it created itself with
-`herdr-agent` in one apply. A `herdr-agent` account or home the agent did not create is never
-taken over, changed or deleted: the machine reports an apply error, gets no `herdr-agent`
-access and no Herdr+OMP app, while every other desired-state change (user removals, keys,
-sudoers, sshd, apps, firewall, AppArmor) is still applied. Attach keys need the updated
-agent; older agents render them only for `bononia-agent` and so grant no access (fail closed).
-The server sends the `herdr-agent` user and the Herdr+OMP app only to machines whose agent
-advertises `agent-account-guard` in the new additive heartbeat field `features`; older agents
-get neither, and the installation shows "agent upgrade required" until its host's agent is
-updated.
-
 ### Added
+
+- Tern remote per machine: the *Tern remote* switch on the machine page installs
+  `community/tern-remote`, and the project's testers then run `tern remote setup
+  <project>-<machine>` and keep long-lived Tern sessions (for example omp) there, connected
+  directly over UDP 8376 without Stencil's relay. Agent protocol (additive): `DesiredState.tern`
+  (`port`, `users`) lists the testers while the project is active; the agent writes Tern's
+  access policy `/etc/bononia/tern/access.toml` (`forward = "off"`), accepts UDP 8376 only from
+  the project's SSH allowlist and kills the `tern` processes of users that leave the policy.
+  Older agents ignore the section, so Tern denies every login there.
 
 - Client/server compatibility contract: `GET /api/v1/health` reports `apiVersion` (1),
   `minimumClientVersion` and `features` (REST, additive). `bononia login` refuses a server with
@@ -61,33 +58,6 @@ updated.
   reason. Desired state (`DesiredApp.install.compose`), `TemplateInstall` in the REST API and
   `schemas/template.schema.json` gain the section; older agents report such apps as failed
   (unsupported runtime).
-- Herdr+OMP agent installations: a fixed duo with at most one project-bound installation per
-  machine, an expiring bootstrap with retry recovery and a long-lived revocable installation token, and 15-minute
-  project-wide SSH certificates for the dedicated `herdr-agent` account. The token is limited
-  to certificate issuance and project-machine discovery (plus implicit last-seen updates).
-  `herdr-agent` has no inherent rights and receives the target rights from project policy; only
-  the installation host additionally accepts current tester principals, so Herdr attaches
-  over Bononia SSH without a public Herdr port or extra credential. Unassigning, reassigning
-  or removing the machine, removing the installation, or archiving the project revokes the
-  token and removes the managed app; a new assignment requires a fresh installation.
-- Attach keys for devices without the bononia client: admins register Ed25519/ECDSA public
-  keys on an agent installation (`PUT /api/v1/machines/{id}/agent-installation/keys`,
-  `bononia machine agent keys`, panel *Attach keys*). Only the installation host's
-  `herdr-agent` accepts them, on the machine's existing bononia SSH port, with
-  `restrict,pty` (no forwarding), while the project is active and the installation is not
-  revoked. Desired state: additive `authorizedKeys` on `DesiredUser`; older agents ignore it.
-  Only machine managers see the keys; readers get `authorizedKeyCount`.
-- Agent installation hardening: the certificate window including the one-minute backdate is
-  15 minutes; enabling and generation-specific app lifecycle changes are transactional, and
-  installation principals cannot collide with human usernames. Agent protocol (additive):
-  `HeartbeatRequest.features`; the server withholds the `herdr-agent` user and the
-  `community/herdr-omp` app from agents without `agent-account-guard`. A successful pair
-  refreshes the machine panel. Installation statuses are `enrolling`, `active` and `revoked`.
-  The upgrade drops `community/herdr-omp` app rows and settings created before installations
-  existed, and `DELETE /api/v1/machines/{id}/apps/community/herdr-omp` removes such a row
-  when the machine has no live installation (`409` otherwise). OpenAPI: the
-  `/agent-installation/*` endpoints use the `agentInstallationToken` scheme and list their
-  `400`/`403` responses.
 - Install from the catalog: every catalog card has *Install…*, which installs the app on a
   chosen machine (only assigned machines of a supported architecture are offered). New
   *Machine* and *Architecture* filters, kept in the page address, hide apps for other
@@ -461,10 +431,6 @@ updated.
   process title into one string) instead of reporting it as a foreign process holding the port.
 - `bononia forward --open` (RDP): when the PIN does not arrive, the warning says that the
   machine sends no heartbeat (e.g. its agent is busy installing an app) and since when.
-- Removing or archiving a machine with *keep apps* still uninstalls the Herdr+OMP agent
-  installation (units, timers, token). The panel offers reinstall for a revoked installation
-  and refreshes the agent card on live and assignment changes; `bononia machine agent show`
-  reports the attach key count, installed version and last error.
 - The agent retries an apply that reported errors although the desired state did not change:
   after 60 s, doubling per failed retry up to 30 min, until it succeeds or a new state
   arrives. Before, a failed apply was not repeated until the server's version changed.
@@ -520,6 +486,19 @@ updated.
   all interfaces, dual-stack `[::]` with IPv4, or `0.0.0.0` without IPv6.
 
 ### Removed
+
+- The always-on agent (Tern + OMP, before that Herdr + OMP): `bononia machine agent`, the
+  *Always-on agent* card with its attach keys, the `community/tern-omp` app and the
+  `tern-agent` account. Tern remote is unchanged: run your harness in a Tern session there.
+  Upgrading the server revokes every agent installation and erases its secrets (migration
+  0019). At its next contact each machine uninstalls the app and deletes the `tern-agent`
+  account with its home, also with the previous agent version; copy files you need from
+  `/home/tern-agent` and `/var/lib/bononia-agent-workspace` first. Certificates issued before
+  the upgrade expire within 15 minutes. A `tern-agent` account Bononia did not create is never
+  touched. Breaking change for pre-release clients: `/api/v1/machines/{machineId}/agent-installation`
+  and `/keys`, `/api/v1/auth/agent-installations/pair`, `/api/v1/agent-installation/*`, the
+  `bona_` and `bonap_` tokens, `features` in the heartbeat and `authorizedKeys` in the desired
+  state are gone.
 
 - External web services: `bononia service`, `bononia services`, `bononia project service`,
   the project page's *Web services* tab, their `AGENTS.md` index and `bononia-<name>` skills,
@@ -578,18 +557,8 @@ updated.
 
 ### Changed
 
-- `community/herdr-omp` installs and uninstalls like any other app (panel *Install app*,
-  `PUT`/`DELETE /api/v1/machines/{id}/apps/community/herdr-omp`) instead of answering `409`.
-  Both need machine management (admins), as with the agent-installation endpoint:
-  installing enables the machine's agent installation at the catalog version without attach
-  keys (a repeated install keeps an active one), and uninstalling revokes it.
-
-- A `service` template may declare `endpoints: []` for an app reached over SSH instead of a
-  port; it must then have `quickstart` commands.
-- The Herdr+OMP installation settings are named `bootstrap_token`, `server_url` and `tls_pin`
-  (valid setting names); the `herdr-omp` template uses them, so the catalog no longer lists it
-  as invalid and enabling an installation works. Installations enabled with the old names
-  must be enabled again.
+- A `service` template may declare `endpoints: []` for an app without a forwarded port, such as
+  `community/tern-remote`; it must then have `quickstart` commands.
 - The agent writes an app's settings (`settings.env`, setting files) before its install
   script runs, so a first install starts with them; the reconfigure hook still runs only for
   changes of an installed app.
@@ -698,6 +667,7 @@ updated.
 
 ### Fixed
 
+- Long licence expressions wrap within catalog cards instead of overflowing them.
 - `bononia server` now shuts down on SIGINT and SIGTERM, waiting for open connections to
   drain for at most the shutdown timeout.
 
