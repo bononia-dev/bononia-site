@@ -140,8 +140,11 @@ the template repo checkout `../bononia-templates` as the builtin `community` rep
 release or cross build and no image rebuild per code change: `scripts/dev-prepare.sh` builds
 `target/dev/` (`bononia-server`, `bononia-agent`, `bononia`, and `download/` with copies
 without debug info that machines and clients get, plus `VERSION`), and the container mounts
-it. After a rebuild restart the container; joined machines then upgrade in place (see
-[Iterate on a machine](#iterate-on-a-machine)).
+it. After a rebuild restart the container; joined machines then update from the panel
+(*Update to <version>*) or in place (see [Iterate on a machine](#iterate-on-a-machine)). The
+builds are signed with your own key, created once as `~/.config/bononia-dev/release-key`
+(`BONONIA_DEV_SIGNING_KEY` names another file). Machines whose agent was built without it, by
+an earlier `dev-prepare.sh` or on another computer, need the installer once.
 
 ```sh
 sh scripts/dev-prepare.sh
@@ -154,12 +157,12 @@ does the same: it runs the task `dev: prepare`, starts the container in a termin
 it when the session ends (`dev: down`); the data stays for the next launch. **bononia dev
 server (compose, reset)** deletes the server's data first (task `dev: reset`): users,
 projects, machines and the SSH CA, so log in again and rejoin VMs. Both read `BONONIA_HOST`
-and `BONONIA_PORT` from `deploy/.env` (not committed, e.g. `BONONIA_HOST=192.168.124.1`) or from the
+and `BONONIA_PORT` from `deploy/.env` (not committed, e.g. `BONONIA_HOST=192.168.122.1`) or from the
 environment VS Code was started in.
 
 - `BONONIA_HOST` (default `127.0.0.1`): the IP of this host that machines and clients use.
   Port 8080 of the container is published as `BONONIA_PORT` (default `8080`) on that IP only,
-  so by default the server is reachable from this host alone (an agent installed on the host works). For libvirt VMs use `192.168.124.1`
+  so by default the server is reachable from this host alone (an agent installed on the host works). For libvirt VMs use `192.168.122.1`
   (`virbr0`; libvirt's `default` network must be up when the container starts) and allow
   8080/tcp there (`sudo firewall-cmd --zone=libvirt --add-port=8080/tcp`). The server runs
   without `--public-url`, so install and login commands in the panel use the address you
@@ -168,7 +171,7 @@ environment VS Code was started in.
 
   ```sh
   BONONIA_PORT=4221
-  BONONIA_HOST=192.168.124.1
+  BONONIA_HOST=192.168.122.1
   BONONIA_HOST_2=192.168.1.50
   ```
 - `BONONIA_TEMPLATES` (default `../bononia-templates`) and `BONONIA_TEMPLATES_REF` (default
@@ -220,8 +223,9 @@ session ends. The server listens on `0.0.0.0:PVE_BONONIA_PORT`
 
 ### Iterate on a machine
 
-The server only serves binaries of its own build (`download/VERSION`), so after a rebuild a
-machine upgrades with the same installer, without a new token. The panel shows this command
+The server only serves binaries of its own build (`download/VERSION`). After a rebuild, press
+*Update to <version>* on the machine page, or run the same installer on the machine, without
+a new token. The panel shows this command
 with the server's address filled in on the Join tokens page and under *Agent* on each
 machine page (*Upgrade in place*):
 

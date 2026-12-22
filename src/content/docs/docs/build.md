@@ -30,16 +30,17 @@ and the installers attached. The release notes are the tag's section of [`CHANGE
 Releases are signed for the agents' self-update: `SHA256SUMS` (over the binaries and
 `VERSION`) gets an SSH signature `SHA256SUMS.sig` (namespace `bononia-release`), made with
 the repository secret `RELEASE_SIGNING_KEY`. The matching public key is compiled into every
-agent from `crates/agent/keys/release.pub`. While that file lists no key, the workflow
+agent from `crates/release/keys/release.pub`. While that file lists no key, the workflow
 publishes the release unsigned with a warning (agents then update with `install.sh`); once
 it lists one, the workflow fails when the secret is missing or does not match. Set it up
-once, offline:
+once (replacing the key works the same way: list both public keys until every agent has the
+new one):
 
 ```sh
-ssh-keygen -t ed25519 -C bononia-release -f bononia-release   # keep the private key offline
-cat bononia-release.pub >> crates/agent/keys/release.pub        # commit; agents built from now on trust it
-gh secret set RELEASE_SIGNING_KEY < bononia-release
-make dist SIGN_KEY=bononia-release                              # local signed build (scripts/sign-release.sh)
+ssh-keygen -t ed25519 -N '' -C bononia-release -f release-key   # keep a backup of the private key offline
+cat release-key.pub >> crates/release/keys/release.pub             # commit; agents built from now on trust it
+gh secret set RELEASE_SIGNING_KEY < release-key                  # or paste it under Settings, Secrets, Actions
+make dist SIGN_KEY=release-key                                   # local signed build (scripts/sign-release.sh)
 ```
 
 Agents built before a key was added cannot verify updates; upgrade them once with

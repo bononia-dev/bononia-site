@@ -16,6 +16,13 @@ bononia 2: scoped SSH access per project instead of tunneled jobs. Not wire-comp
 
 ### Added
 
+- `bononia update` replaces the client with the version of the server you are logged in to,
+  after the signature checks of the agent's self-update; `--check` only looks. `bononia status`
+  points to it, and the panel shows the version of each of your clients (*API tokens*) and
+  lists outdated ones under *Needs attention*. Clients report their version in the
+  `User-Agent`; `GET /tokens` returns `clientVersion` and `clientUpdateAvailable`. A client
+  without the command needs the install command once.
+
 - Tern remote per machine: the *Tern remote* switch on the machine page installs
   `community/tern-remote`, and the project's testers then run `tern remote setup
   <project>-<machine>` and keep long-lived Tern sessions (for example omp) there, connected
@@ -126,7 +133,7 @@ bononia 2: scoped SSH access per project instead of tunneled jobs. Not wire-comp
   version. The server only names the version; the agent downloads its binary from
   `/download/` and installs it only when `SHA256SUMS` carries a valid SSH signature
   (`SHA256SUMS.sig`, namespace `bononia-release`) of a key built into the running agent
-  (`crates/agent/keys/release.pub`), `VERSION` and the binary match the signed sums and the
+  (`crates/release/keys/release.pub`), `VERSION` and the binary match the signed sums and the
   version is newer than its own (no downgrades, development builds never update). It keeps
   the old binary and rolls back when the new agent cannot reach the server five times in a
   row. Only agents that can update themselves (this release on, with a release key built
@@ -147,7 +154,7 @@ bononia 2: scoped SSH access per project instead of tunneled jobs. Not wire-comp
   `availableVersion`, additive). An app counts as outdated while the installed version
   differs from the catalog, also after a failed update.
 - Release signing: `scripts/sign-release.sh`, `make dist SIGN_KEY=<key>`; once
-  `crates/agent/keys/release.pub` lists a key, the release workflow signs with the secret
+  `crates/release/keys/release.pub` lists a key, the release workflow signs with the secret
   `RELEASE_SIGNING_KEY` and attaches `SHA256SUMS.sig` (until then it publishes unsigned with
   a warning); `install-server.sh` installs it.
 
@@ -226,7 +233,7 @@ bononia 2: scoped SSH access per project instead of tunneled jobs. Not wire-comp
   `target/dev` (`scripts/dev-prepare.sh`) with a local template repo checkout; VS Code launch
   configuration and tasks in `.vscode/`. Its port 8080 is published as `BONONIA_PORT` (default
   `8080`) on `BONONIA_HOST` only (default `127.0.0.1`, reachable from the host alone; e.g.
-  `192.168.124.1` for libvirt VMs), plus `BONONIA_HOST_2` and `BONONIA_HOST_3` if set (e.g. in
+  `192.168.122.1` for libvirt VMs), plus `BONONIA_HOST_2` and `BONONIA_HOST_3` if set (e.g. in
   `deploy/.env`).
   `BONONIA_DEV_ARCHES` (e.g. `amd64 arm64`, environment or `deploy/.env`) also serves static
   musl builds for other architectures (cargo-zigbuild), e.g. for Raspberry Pis.
@@ -427,6 +434,20 @@ bononia 2: scoped SSH access per project instead of tunneled jobs. Not wire-comp
   so an older server leaves no account without a known password.
 
 ### Fixed
+- Agents can update themselves from the panel. Until now no agent could: none had a signing key
+  built in. Releases are signed with the new key in `crates/release/keys/release.pub`, and
+  development builds of `scripts/dev-prepare.sh` with your own key, created once in
+  `~/.config/bononia-dev/release-key`; releases never trust that one. Development versions now
+  end in their build time (`-dev.<YYYYMMDDhhmmss>`), so a later build counts as newer. Run
+  `install.sh` once on each machine that has an older agent.
+- A new agent that crashes at start is rolled back after five starts. Before, only an agent
+  that ran but could not reach the server was, and a crashing one stayed.
+- The agent's update download may take 15 minutes per file instead of one minute, for machines
+  on a slow link.
+- Uninstalling the agent waits for a user's last processes (for example a remote desktop)
+  before it deletes the account. If something still cannot be removed, the agent keeps its
+  binary and the record of what is left, so `sudo bononia-agent uninstall` finishes it; before,
+  the record was gone and the account stayed.
 - The agent's sshd check recognises the bononia sshd under OpenSSH 9.8+ (which rewrites its
   process title into one string) instead of reporting it as a foreign process holding the port.
 - `bononia forward --open` (RDP): when the PIN does not arrive, the warning says that the

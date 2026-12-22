@@ -100,7 +100,7 @@ the latest bononia release from GitHub, checked at start and every 12 hours.
 Machines and apps update from the panel, and the server never sends code to a machine:
 
 - **Agents.** The server offers its own version when its download directory is a signed
-  release (`SHA256SUMS.sig`). Machines with an older agent show *<version> available*;
+  release or development build (`SHA256SUMS.sig`). Machines with an older agent show *<version> available*;
   *Update to <version>* on the machine page (or *Update N agents* on the machine list,
   admins only; `POST /api/v1/machines/{id}/agent-update`, `DELETE` withdraws) puts the
   version and a request id into the next heartbeat response. Only agents that report they
@@ -111,9 +111,11 @@ Machines and apps update from the panel, and the server never sends code to a ma
   match the signed sums, the version is the requested one and newer than its own, and the
   new binary reports it. It keeps the old binary as `bononia-agent.prev`, exits and systemd
   starts the new one. When the new agent cannot reach the server five polls in a row, it
-  restores the old binary. A refusal or rollback appears on the machine page and in the
+  restores the old binary, also when it was started five times without reaching the server
+  (it crashes). A refusal or rollback appears on the machine page and in the
   machine log; *Dismiss* hides it, and requesting the same version again retries (a new
-  request id). Development builds never update themselves.
+  request id). Development builds of `scripts/dev-prepare.sh` update the same way: they carry
+  their build time in the version and your own signing key, which releases never trust.
 - **Apps.** The Apps tab shows the version (and commit) the agent installed and the catalog
   version when it differs from the installed one, also after a failed update; *Update* (or *Update N apps*) reinstalls the app at the catalog version. Templates are
   not signed: the agent installs what the server's catalog provides (see

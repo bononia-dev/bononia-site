@@ -14,6 +14,12 @@ it:
 curl -fsSL https://<server>/download/install-client.sh | sh -s -- --url https://<server> --login
 ```
 
+`bononia update` replaces an installed client with the version of the server you are logged in
+to (`--check` only looks). It checks the same release signature as the agents and refuses
+older versions; logins and workspaces stay. `bononia status` and the panel (*Needs attention*,
+*API tokens*) say when a client is outdated. A client that does not have the command yet needs
+the install command above once.
+
 Then run `bononia status` (or just `bononia` on a terminal). It shows the server, your login,
 your projects with their machines and whether `connect` runs, and ends with the one command to
 run next, up to `ssh <project>-<machine>`:

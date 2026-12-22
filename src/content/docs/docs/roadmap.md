@@ -18,7 +18,6 @@ the change in the [changelog](https://github.com/bononia-dev/bononia-main/blob/m
 | Audit export | `GET /audit` and `bononia audit` exist; no per-project JSON export file (`project export --audit`) | S |
 | Desktop PINs | server, agent (`bononia-agent desktop-pin`), client (`bononia pin`), panel and `community/xrdp` 2.0.0 (PAM for xrdp-sesman and lightdm) done; not yet tested on a machine; no PAM end-to-end test (IT_CON_013, ST_CON_008) | M |
 | Template repo credentials | stored as plain JSON (`crates/store/src/repos.rs`); encrypt with the app settings key (`<data-dir>/app-settings.key`) | S |
-| Self-update | agent self-update from the panel with signed releases, rollback and version overview done; `bononia update` for the client missing (SWR_DEP_020); no release key is in `crates/agent/keys/release.pub` yet, so releases are published unsigned and agents cannot update themselves until one is added | S |
 | Hardware list | the panel's hardware card and the agent's hardware path through the heartbeat have no automated test yet (IT_INV_012, IT_INV_013, UT_INV_023, IT_INV_016) | S |
 | Server still root on machines | signed releases close the agent update path, but app templates and install scripts come unsigned from the server and the server holds the SSH CAs and renders the admin user's `sudo ALL`; move the admin CA off the server or make admin sudo local-only | L |
 
@@ -46,7 +45,6 @@ Not planned: a certificate kill switch (KRL). Access ends with the certificate (
 |---|---|
 | Windows client: named-pipe ssh-agent (`crates/client/src/sshagent.rs` is unix-only), PowerShell installer, `ssh_config` paths | L |
 | Token in the OS keyring (Linux Secret Service, Windows Credential Manager) instead of `~/.config/bononia` | S |
-| `bononia update` (client) with signed binaries and downgrade refusal; the agent self-update from the panel is done | S |
 | Signed templates: per-repo signing keys trusted on the machine (keys set at join, not by the server), agent verifies `SHA256SUMS` + signature before installing, refuses downgrades | M |
 | Resource limits per tester (systemd slices) | S |
 | Download quota for `run` outputs and `sync` (a machine can fill the tester's disk) | S |
