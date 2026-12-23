@@ -194,8 +194,9 @@ current values, adds new settings and drops removed ones and resets a setting
 whose `secret` flag changed to its new default; uninstalling deletes them. There is
 no history: a change overwrites the value.
 
-Only admins list, change and reveal settings (the **Settings** button of an app on the
-machine's Apps tab, or `/api/v1/machines/<id>/apps/<repo>/<template>/settings`). Secret values
+Only admins of the server or the project list, change and reveal settings (the **Settings**
+button of an app on the machine's Apps tab, or
+`/api/v1/machines/<id>/apps/<repo>/<template>/settings`). Secret values
 are encrypted (AES-256-GCM) with a key the server creates once in `<data-dir>/app-settings.key`
 (mode 0600; back it up with the database, without it the secrets are lost), are never part of
 an app listing and are shown only through an explicit, audited reveal. Audit records name the

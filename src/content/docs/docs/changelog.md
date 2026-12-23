@@ -16,6 +16,12 @@ bononia 2: scoped SSH access per project instead of tunneled jobs. Not wire-comp
 
 ### Added
 
+- Project admins: a member can be `admin` of a single project (*Members* tab, `bononia project
+  member <project> <user> --role admin`). They connect like testers and manage that project, its
+  members, machines, join tokens, apps with settings and approved programs, and may archive it.
+  Creating and deleting projects, users, template repos and admin certificates stay with server
+  admins. REST (additive): member role `admin`, `GET /projects/{slug}/users`; `/join-tokens`
+  returns and accepts the tokens of the projects the caller manages. Migration 0022.
 - `bononia update` replaces the client with the version of the server you are logged in to,
   after the signature checks of the agent's self-update; `--check` only looks. `bononia status`
   points to it, and the panel shows the version of each of your clients (*API tokens*) and
@@ -435,6 +441,8 @@ bononia 2: scoped SSH access per project instead of tunneled jobs. Not wire-comp
   that ran but could not reach the server was, and a crashing one stayed.
 - The agent's update download may take 15 minutes per file instead of one minute, for machines
   on a slow link.
+- A tester whose account a server admin turns into a viewer is a viewer in every project. Before,
+  they kept getting certificates and stayed on the machines of their projects.
 - The commands of an app appear only once it is installed, no longer during the installation.
 - The panel's *Needs attention* list names the machine in every row; with two problems on one
   machine, only the last row did.

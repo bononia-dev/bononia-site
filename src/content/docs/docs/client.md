@@ -49,6 +49,23 @@ bononia user pair alice -p acme-q4               # a new command for an existing
 Both print a command that works once within an hour. Send it privately: it logs in as that
 person. Alice can set a password for the panel later with `bononia passwd`.
 
+## Who may do what
+
+Give each member a role on the project's *Members* tab, or with
+`bononia project member acme-q4 alice --role admin`:
+
+| Role in the project | May |
+|---|---|
+| **viewer** | look at the project and its machines |
+| **tester** | also connect and install apps |
+| **admin** | also manage this one project: targets, end date, members, machines, app settings and approved programs, and archive it |
+
+A project admin sees no other project. Only server admins create and delete projects, manage
+users and template repos, and log in as `bononia-admin`.
+
+A project admin can allow commands with `sudo`, also for themselves, and so gets root on the
+project's machines. Make someone admin only if you would trust them with that.
+
 ## Reference
 
 ### Several servers
