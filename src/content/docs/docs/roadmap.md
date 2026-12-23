@@ -14,7 +14,6 @@ the change in the [changelog](../changelog/). Estimates: S = small, M = medium, 
 | Kali baseline | reported only (`crates/agent/src/report.rs`); the vision says enforced at join. Decide per issue: fix (lock `kali` password, sshd settings) or keep as a finding | M |
 | Panel capabilities tab | no grouped checkbox list, preset toggles or *copy from machine*; the CLI has them | M |
 | `bononia caps edit` | interactive multi-select (inquire) missing | S |
-| Tern remote sessions | per-machine switch, `community/tern-remote` (direct UDP 8376, no relay), access policy for active testers and revocation are implemented; not yet run on a Kali VM (ST_CON_010), and whether Tern logins of confined testers run under the session profile is unverified | S |
 | Audit export | `GET /audit` and `bononia audit` exist; no per-project JSON export file (`project export --audit`) | S |
 | Desktop PINs | server, agent (`bononia-agent desktop-pin`), client (`bononia pin`), panel and `community/xrdp` 2.0.0 (PAM for xrdp-sesman and lightdm) done; not yet tested on a machine; no PAM end-to-end test (IT_CON_013, ST_CON_008) | M |
 | Template repo credentials | stored as plain JSON (`crates/store/src/repos.rs`); encrypt with the app settings key (`<data-dir>/app-settings.key`) | S |

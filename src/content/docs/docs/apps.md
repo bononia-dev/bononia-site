@@ -82,42 +82,6 @@ build of the client yet. Closing FreeRDP or `mstsc` ends the forward. With `--op
 or web terminal endpoint opens in the browser and a VNC endpoint in `vncviewer`. Without a
 PIN (admins, a project that is not active) the client starts without a login.
 
-## Tern remote sessions
-
-A machine can be a [Tern](https://stencil.so/tern) remote: the project's testers keep
-long-lived Tern sessions there (shells, an omp agent, …) that survive closing the window and
-reconnecting from another device. Admins enable it per machine with the *Tern remote* switch
-on the machine page; it installs the `community/tern-remote` app (also
-`PUT /api/v1/machines/{id}/apps/community/tern-remote`). Each tester then runs once per device,
-while `bononia connect` runs:
-
-```sh
-tern remote setup <project>-<machine>
-```
-
-On the first connection Tern asks you to confirm the machine's host key. The machine page shows
-the right one next to the setup command; accept it only if both are the same.
-
-Wait until the app is *installed* before you run it: earlier, Tern finds no service and sets up
-one of its own that cannot be reached. If that happened, remove it on the machine
-(`systemctl --user disable --now tern-remote.service`, then delete
-`~/.config/systemd/user/tern-remote.service`, `~/.config/tern/host_key_v2`, `~/.local/bin/tern`
-and `~/.local/share/tern/build`), run `tern remote forget <address>` on your computer and set it
-up again. `tern remote doctor <address>` checks the connection.
-
-Setup logs in over the tester's bononia SSH access and adds the device's key to the tester's
-`~/.ssh/authorized_keys` on the machine; bononia's sshd ignores that file, so the key opens Tern
-only. Connections go directly to UDP 8376 (`tern remote serve --relay none`), never through
-Stencil's relay, so the machine must be reachable from the device (same network, a VPN such
-as Tailscale, or a port forward).
-
-The agent writes Tern's access policy (`/etc/bononia/tern/access.toml`) for exactly the
-project's testers while the project is active, accepts UDP 8376 only from the project's SSH
-allowlist (from everywhere when it is empty) and sets `forward = "off"`, so the root service
-opens no connections on a tester's behalf. A tester removed from the project, the project
-ending and disabling Tern remote end the affected Tern sessions. Not yet verified on a machine:
-whether Tern logins of confined testers run under the bononia session profile.
-
 ## MITM router for a device under test
 
 `community/mitmrouter` puts a device behind a machine with

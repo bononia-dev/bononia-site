@@ -23,15 +23,6 @@ bononia 2: scoped SSH access per project instead of tunneled jobs. Not wire-comp
   `User-Agent`; `GET /tokens` returns `clientVersion` and `clientUpdateAvailable`. A client
   without the command needs the install command once.
 
-- Tern remote per machine: the *Tern remote* switch on the machine page installs
-  `community/tern-remote`, and the project's testers then run `tern remote setup
-  <project>-<machine>` and keep long-lived Tern sessions (for example omp) there, connected
-  directly over UDP 8376 without Stencil's relay. Agent protocol (additive): `DesiredState.tern`
-  (`port`, `users`) lists the testers while the project is active; the agent writes Tern's
-  access policy `/etc/bononia/tern/access.toml` (`forward = "off"`), accepts UDP 8376 only from
-  the project's SSH allowlist and kills the `tern` processes of users that leave the policy.
-  Older agents ignore the section, so Tern denies every login there.
-
 - Client/server compatibility contract: `GET /api/v1/health` reports `apiVersion` (1),
   `minimumClientVersion` and `features` (REST, additive). `bononia login` refuses a server with
   another API version or one that needs a newer client, with the update as fix, and warns for
@@ -444,9 +435,7 @@ bononia 2: scoped SSH access per project instead of tunneled jobs. Not wire-comp
   that ran but could not reach the server was, and a crashing one stayed.
 - The agent's update download may take 15 minutes per file instead of one minute, for machines
   on a slow link.
-- The commands of an app, such as `tern remote setup` for Tern remote, appear only once the app
-  is installed. Run during the installation, Tern set up a second service of its own and the
-  connection failed.
+- The commands of an app appear only once it is installed, no longer during the installation.
 - The panel's *Needs attention* list names the machine in every row; with two problems on one
   machine, only the last row did.
 - `bononia connect` ends a connect that is already running before it takes over. Before, the
@@ -522,9 +511,14 @@ bononia 2: scoped SSH access per project instead of tunneled jobs. Not wire-comp
 
 ### Removed
 
+- Tern remote (pre-release only): the *Tern remote* switch, the `community/tern-remote` app, and
+  `tern` in the desired state and `ternFingerprint` in the machine report. Upgrading the server
+  removes the app (migration 0021); at its next contact each machine ends the Tern sessions and
+  deletes the service, also with the previous agent version. For work that keeps running, use
+  `bononia exec --tmux`.
 - The always-on agent (Tern + OMP, before that Herdr + OMP): `bononia machine agent`, the
   *Always-on agent* card with its attach keys, the `community/tern-omp` app and the
-  `tern-agent` account. Tern remote is unchanged: run your harness in a Tern session there.
+  `tern-agent` account. Run your harness on your own computer (`bononia up`).
   Upgrading the server revokes every agent installation and erases its secrets (migration
   0019). At its next contact each machine uninstalls the app and deletes the `tern-agent`
   account with its home, also with the previous agent version; copy files you need from
@@ -592,8 +586,6 @@ bononia 2: scoped SSH access per project instead of tunneled jobs. Not wire-comp
 
 ### Changed
 
-- The *Tern remote* card on the machine page shows the machine's Tern host key, so testers can
-  compare it when they first connect. It appears after the machine's agent is updated.
 - The panel shows problems first and details on demand: the overview starts with *Needs
   attention*, lists show only what helps to choose an entry, technical details are folded, and
   the secondary actions of a row are in a menu. A project's machines are on its overview, and
@@ -603,8 +595,8 @@ bononia 2: scoped SSH access per project instead of tunneled jobs. Not wire-comp
   `scripts/config.env` (gitignored, template `scripts/config.example.env`), no longer in
   `deploy/.env`, which keeps the local dev server's address and port.
 
-- A `service` template may declare `endpoints: []` for an app without a forwarded port, such as
-  `community/tern-remote`; it must then have `quickstart` commands.
+- A `service` template may declare `endpoints: []` for an app without a forwarded port; it must
+  then have `quickstart` commands.
 - The agent writes an app's settings (`settings.env`, setting files) before its install
   script runs, so a first install starts with them; the reconfigure hook still runs only for
   changes of an installed app.
